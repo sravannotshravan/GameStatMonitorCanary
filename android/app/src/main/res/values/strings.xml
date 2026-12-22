@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Game Stat Monitor Canary</string>
+    <string name="pair_title">Connect to your PC</string>
+    <string name="pair_help">On your PC, open Game Stat Monitor, then Settings &gt; Phone. Turn on sending, then type in what it shows. Your phone must be on the same home network.</string>
+    <string name="address">PC address</string>
+    <string name="address_hint">192.168.1.20</string>
+    <string name="code">Code</string>
+    <string name="code_hint">ABCD-2345</string>
+    <string name="connect">Connect</string>
+    <string name="cancel">Cancel</string>
+    <string name="experimental">Experimental. Stats come straight from your PC over your own network, unencrypted. Nothing is sent to the internet.</string>
+    <string name="bad_address">Type the PC address as shown on the PC, like 192.168.1.20</string>
+    <string name="bad_code">The code has 8 letters and digits. It never uses 0, 1, I, L or O.</string>
+    <string name="wrong_code">The PC didn\'t accept that code. Check it in Settings &gt; Phone on the PC.</string>
+</resources>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Canary logo, as in assets/canary.png. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.36"
+        android:scaleY="0.36"
+        android:translateX="7.9"
+        android:translateY="5.8">
+        <path
+            android:pathData="M181,84 A75,75 0 0 1 193,174.500"
+            android:strokeColor="#D98A00"
+            android:strokeLineCap="round"
+            android:strokeWidth="21" />
+        <path
+            android:pathData="M63,174.500 A75,75 0 0 1 181,84"
+            android:strokeColor="#14181F"
+            android:strokeLineCap="round"
+            android:strokeWidth="21" />
+        <path
+            android:fillColor="#F2541B"
+            android:pathData="M139,116 L172,95 L157,139 z" />
+        <path
+            android:pathData="M108,113 L101,99 M119,108 L117,93"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeWidth="9" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M88,142 a37,37 0 1 0 74,0 a37,37 0 1 0 -74,0 z" />
+        <path
+            android:fillColor="#14181F"
+            android:pathData="M128,131.500 a7.500,7.500 0 1 0 15,0 a7.500,7.500 0 1 0 -15,0 z" />
+    </group>
+</vector>

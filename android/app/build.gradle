@@ -1,0 +1,24 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace = 'io.github.sravannotshravan.gamestatmonitor'
+    compileSdk = 36
+
+    defaultConfig {
+        // Canary has its own id, so a later stable app can be installed beside it.
+        applicationId = 'io.github.sravannotshravan.gamestatmonitor.canary'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.1-experimental'
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// No dependencies: everything the app needs is in Android itself.
