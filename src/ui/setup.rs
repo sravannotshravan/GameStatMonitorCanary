@@ -13,7 +13,7 @@ use crate::recorder;
 use crate::settings::{BENCH_CHOICES, FPS_CHOICES, HOTKEY_CHOICES, OvItem, OverlayStyle, PadStyle, Settings, View};
 use crate::win;
 
-const TITLE: &str = "Game Stat Monitor setup";
+const TITLE: &str = concat!(app_name!(), " setup");
 const SIZE: Vec2 = vec2(1080.0, 636.0);
 /// What the watcher does and doesn't do; keep it true when changing `watcher.rs`.
 pub(super) const WATCHER_NOTE: &str = "The watcher only checks every 2 seconds whether the window in front is a game. It takes no screenshots, works completely offline, and never changes your games or reads their memory. It uses about 20 MB of memory and almost no processor time.";
@@ -81,7 +81,7 @@ fn load_image(ctx: &egui::Context, name: &str, png: &[u8]) -> TextureHandle {
 }
 
 pub fn run() {
-    if !win::single_instance("Local\\GameStatMonitorSetup") {
+    if !win::single_instance(app_id!("Local\\", "Setup")) {
         return;
     }
     let opts = eframe::NativeOptions {
@@ -123,7 +123,7 @@ pub fn run() {
                 detected,
                 overlay_img: load_image(&cc.egui_ctx, "setup-overlay", include_bytes!("../../assets/overlay.png")),
                 dash_img: load_image(&cc.egui_ctx, "setup-dashboard", include_bytes!("../../assets/dashboard.png")),
-                logo: load_image(&cc.egui_ctx, "setup-logo", include_bytes!("../../assets/icon.png")),
+                logo: load_image(&cc.egui_ctx, "setup-logo", crate::channel::ICON),
                 second: win::target_monitor().is_some(),
                 checked: Instant::now(),
                 done: None,
@@ -260,7 +260,7 @@ impl Setup {
         let p = ui.painter().clone();
         // Logo and name, centred as one line.
         let (side, y) = (44.0, full.top() + 78.0);
-        let name = p.layout_no_wrap("Game Stat Monitor".into(), egui::FontId::proportional(24.0), TEXT);
+        let name = p.layout_no_wrap(crate::channel::NAME.into(), egui::FontId::proportional(24.0), TEXT);
         let x = full.center().x - (side + 12.0 + name.size().x) / 2.0;
         p.image(self.logo.id(), Rect::from_min_size(pos2(x, y - side / 2.0), vec2(side, side)), Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)), Color32::WHITE);
         p.galley(pos2(x + side + 12.0, y - name.size().y / 2.0), name, TEXT);
@@ -480,7 +480,7 @@ impl Setup {
         let s = &mut self.s;
         section(ui, "Open by itself when a game starts?");
         ui.radio_value(&mut s.watch, true, "Yes, keep a small watcher running in the background (recommended)");
-        ui.radio_value(&mut s.watch, false, "No, I'll open Game Stat Monitor myself before I play");
+        ui.radio_value(&mut s.watch, false, concat!("No, I'll open ", app_name!(), " myself before I play"));
         note(ui, WATCHER_NOTE);
         ui.add_space(12.0);
         if s.view != View::Overlay {
@@ -541,9 +541,6 @@ impl Setup {
         let x = r.left() + 18.0;
         let mut y = img.bottom() + 26.0;
         text(&p, pos2(x, y), Align2::LEFT_CENTER, title, 21.0, TEXT);
-        if self.s.setup_done && self.s.view == v {
-            text(&p, pos2(r.right() - 18.0, y), Align2::RIGHT_CENTER, "In use now", 14.0, GOOD);
-        }
         let lines: [(&str, Color32); 4] = match v {
             View::Overlay => [
                 ("A slim bar of live stats on your game.", BODY),
@@ -570,6 +567,10 @@ impl Setup {
             y += 24.0;
         }
         let b = Rect::from_min_size(pos2(x, r.bottom() - 52.0), vec2(r.width() - 36.0, 36.0));
+        if self.s.setup_done && self.s.view == v {
+            // Not beside the title: the longest one leaves no room.
+            text(&p, pos2(x, b.top() - 16.0), Align2::LEFT_CENTER, "In use now", 14.0, GOOD);
+        }
         let btn = egui::Button::new(RichText::new(label).size(16.0).strong().color(Color32::BLACK)).fill(accent).corner_radius(CornerRadius::same(8));
         ui.put(b, btn).clicked() || resp.clicked()
     }
@@ -626,7 +627,7 @@ impl Setup {
         let y = img.bottom() + 42.0;
         text(&p, pos2(cx, y), Align2::CENTER_CENTER, "You're all set", 28.0, TEXT);
         let (a, b) = if !self.s.watch {
-            ("Open Game Stat Monitor from the Start menu before you play.".to_string(), "To have it open by itself, turn that on in Settings, on the General tab.".to_string())
+            (concat!("Open ", app_name!(), " from the Start menu before you play.").to_string(), "To have it open by itself, turn that on in Settings, on the General tab.".to_string())
         } else if v == View::Auto {
             let now = if self.second { "the dashboard, on your second screen" } else { "the overlay, as only one screen is connected" };
             (format!("Start a game and your stats open by themselves. Right now that's {now}."), "It switches when you connect or unplug a second screen.".to_string())

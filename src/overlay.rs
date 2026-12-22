@@ -9,8 +9,8 @@ use eframe::egui::{self, pos2, vec2, Align2, Color32, CornerRadius, FontId, Pos2
 use crate::controller::{self, Pad};
 use crate::settings::{OvItem, OverlayStyle, PadStyle, Settings};
 
-pub const STATS_TITLE: &str = "GSM Stats Overlay";
-pub const PAD_TITLE: &str = "GSM Controller Overlay";
+pub const STATS_TITLE: &str = if crate::channel::CANARY { "GSM Canary Stats Overlay" } else { "GSM Stats Overlay" };
+pub const PAD_TITLE: &str = if crate::channel::CANARY { "GSM Canary Controller Overlay" } else { "GSM Controller Overlay" };
 /// The controller overlay's size at scale 1, in points.
 pub const PAD_SIZE: Vec2 = vec2(240.0, 150.0);
 

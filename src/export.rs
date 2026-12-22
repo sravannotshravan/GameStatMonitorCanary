@@ -52,7 +52,7 @@ pub fn spawn(raw: &Path) {
 
 /// A game or the dashboard (which only runs alongside a game) is up.
 fn game_running() -> bool {
-    win::mutex_exists("Local\\GameStatMonitorWindow") || crate::game::detect(crate::sources::read_rtss().as_deref()).is_some()
+    win::mutex_exists(app_id!("Local\\", "Window")) || crate::game::detect(crate::sources::read_rtss().as_deref()).is_some()
 }
 
 /// Seconds of video, from ffprobe.
@@ -111,7 +111,7 @@ pub fn run(raw: PathBuf) {
     win::low_impact(true);
     let started = Instant::now();
     // One export at a time; the rest wait their turn.
-    while !win::try_lock("Local\\GameStatMonitorExport") {
+    while !win::try_lock(app_id!("Local\\", "Export")) {
         std::thread::sleep(Duration::from_secs(5));
         if started.elapsed() > Duration::from_secs(48 * 3600) {
             return;

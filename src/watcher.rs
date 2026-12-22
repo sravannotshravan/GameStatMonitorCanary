@@ -24,7 +24,7 @@ fn close(c: &mut Child) {
 }
 
 pub fn run() {
-    if !win::single_instance("Local\\GameStatMonitorWatcher") {
+    if !win::single_instance(app_id!("Local\\", "Watcher")) {
         return;
     }
     let exe = std::env::current_exe().expect("own path");

@@ -14,7 +14,7 @@ impl App {
         let s = &self.studio.s;
         // The settings window sends too, so a phone can be paired without a game, but makes way
         // for the dashboard or overlay, which know the game.
-        let mine = self.surface != Surface::Settings || !win::mutex_exists("Local\\GameStatMonitorWindow");
+        let mine = self.surface != Surface::Settings || !win::mutex_exists(app_id!("Local\\", "Window"));
         let want = (s.phone_on && mine && !s.phone_code.is_empty()).then(|| (s.phone_port, s.phone_code.clone()));
         if self.phone.as_ref().map(|p| (p.port, p.code.clone())) != want {
             self.phone = want.map(|(port, code)| Sender::start(port, code));

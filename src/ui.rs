@@ -19,8 +19,8 @@ mod phone;
 pub mod setup;
 mod studio;
 
-pub const TITLE: &str = "Game Stat Monitor";
-const SETTINGS_TITLE: &str = "Game Stat Monitor settings";
+pub const TITLE: &str = crate::channel::NAME;
+const SETTINGS_TITLE: &str = concat!(app_name!(), " settings");
 
 /// What this process shows.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -394,7 +394,7 @@ impl App {
 
 /// The window and taskbar icon.
 fn app_icon() -> egui::IconData {
-    eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png")).expect("bundled icon")
+    eframe::icon_data::from_png_bytes(crate::channel::ICON).expect("bundled icon")
 }
 
 pub fn run(fixed_pid: Option<u32>, open_settings: Option<String>, surface: Surface) {
@@ -854,9 +854,14 @@ impl App {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
         let upd = Rect::from_min_max(pos2(close.left() - u - u * 14.5, mid - bh * 0.5), pos2(close.left() - u, mid + bh * 0.5));
-        let (upd_label, newer) = self.updates.label();
-        if button(ui, p, upd, "update-btn", &upd_label, newer, u) {
-            self.updates.press();
+        if crate::channel::CANARY {
+            // Releases are the other build, so there is nothing to check for.
+            text(p, upd.center(), Align2::CENTER_CENTER, "Canary build", u * 1.6, C_LAT);
+        } else {
+            let (upd_label, newer) = self.updates.label();
+            if button(ui, p, upd, "update-btn", &upd_label, newer, u) {
+                self.updates.press();
+            }
         }
         let lay = Rect::from_min_max(pos2(upd.left() - u - u * 9.0, upd.top()), pos2(upd.left() - u, upd.bottom()));
         if button(ui, p, lay, "layout-btn", "Layout", false, u) {
@@ -1440,7 +1445,7 @@ impl Logos {
             load("logo-amd", include_bytes!("../assets/logos/amd.png"), 4.8),
             load("logo-intel", include_bytes!("../assets/logos/intel.png"), 3.9),
         ];
-        Logos { brands, app: load("logo-app", include_bytes!("../assets/icon.png"), 5.0) }
+        Logos { brands, app: load("logo-app", crate::channel::ICON, 5.0) }
     }
 
     fn get(&self, b: Brand) -> Option<&Logo> {

@@ -11,6 +11,10 @@ publish = false
 name = "GameStatMonitor"
 path = "src/main.rs"
 
+[features]
+# Unfinished work, installed beside the normal app under its own name (installer\build.ps1 -Canary).
+canary = []
+
 [dependencies]
 
 eframe = { version = "0.38.1", default-features = false, features = ["accesskit", "default_fonts", "glow"] }

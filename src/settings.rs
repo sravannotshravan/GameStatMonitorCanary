@@ -302,7 +302,8 @@ impl Default for Settings {
         Settings {
             view: View::Dashboard,
             setup_done: false,
-            watch: true,
+            // Two watchers would both open their stats for the same game.
+            watch: !crate::channel::CANARY,
             ov_enabled: false,
             ov_anchor: Anchor::TopLeft,
             ov_dx: 12.0,
@@ -598,7 +599,7 @@ mod tests {
     #[test]
     fn setup_choice_is_saved() {
         let mut s = Settings::default();
-        assert!(!s.setup_done && s.watch && s.view == View::Dashboard);
+        assert!(!s.setup_done && s.watch != crate::channel::CANARY && s.view == View::Dashboard);
         s.choose(View::Overlay);
         s.watch = false;
         let mut back = Settings::parse(&s.to_text());

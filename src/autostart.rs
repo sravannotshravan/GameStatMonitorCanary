@@ -6,7 +6,7 @@ use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RegDeleteK
 use crate::win::wide;
 
 const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-const NAME: &str = "Game Stat Monitor";
+const NAME: &str = crate::channel::NAME;
 
 fn command(exe: &std::path::Path) -> String {
     format!("\"{}\" --watch", exe.display())
@@ -26,7 +26,7 @@ pub fn set(on: bool) {
         }
     }
     // Earlier versions used a Startup shortcut; it would start a second copy, or ignore "off".
-    if let Some(d) = std::env::var_os("APPDATA") {
+    if let Some(d) = std::env::var_os("APPDATA").filter(|_| !crate::channel::CANARY) {
         let _ = std::fs::remove_file(std::path::Path::new(&d).join(r"Microsoft\Windows\Start Menu\Programs\Startup\Game Stat Monitor.lnk"));
     }
     if on {

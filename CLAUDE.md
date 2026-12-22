@@ -10,6 +10,7 @@ A Windows app in Rust (edition 2024) with an egui interface. One exe plays sever
 cargo test --release                                             # all tests
 cargo build --release                                            # target\release\GameStatMonitor.exe
 powershell -ExecutionPolicy Bypass -File .\installer\build.ps1   # installer, needs Inno Setup 6
+powershell -ExecutionPolicy Bypass -File .\installer\build.ps1 -Canary   # test build, installs beside the normal app
 ```
 
 Handy while developing:
@@ -38,6 +39,7 @@ Handy while developing:
 | `src/settings.rs`, `src/hotkeys.rs` | Settings file and shortcuts |
 | `src/update.rs` | The "Check for updates" button |
 | `src/phone.rs`, `src/ui/phone.rs` | Experimental: sending stats to a phone; the message format is described at the top |
+| `src/channel.rs` | The Canary build's own names and logo, so it can run beside the normal app |
 | `android/` | Experimental: the Android app that shows them |
 | `src/win.rs` | Windows API helpers |
 

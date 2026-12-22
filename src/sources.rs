@@ -393,7 +393,7 @@ fn run_one(
         "--output_stdout",
         "--no_console_stats",
         "--session_name",
-        "GameStatMonitor",
+        app_id!("", ""), // a session of its own, so two builds don't stop each other's
         "--stop_existing_session",
         "--terminate_on_proc_exit",
     ]);

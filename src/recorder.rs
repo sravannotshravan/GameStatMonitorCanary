@@ -343,7 +343,7 @@ impl Recorder {
 
 /// Finished videos: `Videos\Game Stat Monitor`.
 pub fn videos_dir() -> PathBuf {
-    std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_default().join(r"Videos\Game Stat Monitor")
+    std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_default().join(concat!(r"Videos\", app_name!()))
 }
 
 /// Clean recordings waiting for (or kept after) the overlay export: `...\Raw`.

@@ -1,5 +1,8 @@
 #![windows_subsystem = "windows"]
 
+#[macro_use]
+mod channel;
+
 mod audio;
 mod autostart;
 mod bench;
@@ -75,7 +78,7 @@ fn main() {
     } else {
         return; // single screen: never cover the game
     };
-    let lock = if surface == ui::Surface::Settings { "Local\\GameStatMonitorSettings" } else { "Local\\GameStatMonitorWindow" };
+    let lock = if surface == ui::Surface::Settings { app_id!("Local\\", "Settings") } else { app_id!("Local\\", "Window") };
     if !win::dev_any_screen() && !win::single_instance(lock) {
         return; // one of each at a time
     }
