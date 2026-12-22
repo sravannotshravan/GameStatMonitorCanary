@@ -1,6 +1,8 @@
 package io.github.sravannotshravan.gamestatmonitor;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -15,9 +17,13 @@ import android.view.DisplayCutout;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 /** The dark dashboard, in the PC version's colours. Redrawn only when something new arrives. */
 final class DashboardView extends View {
@@ -34,6 +40,9 @@ final class DashboardView extends View {
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
+    private final Paint image = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final RectF box = new RectF();
+    private final Map<String, Bitmap> logos = new HashMap<>();
     private final RectF change = new RectF();
     private int insetL, insetT, insetR, insetB;
     private float u; // 1% of the height, the unit for everything
@@ -45,6 +54,13 @@ final class DashboardView extends View {
         line.setStrokeJoin(Paint.Join.ROUND);
         setBackgroundColor(BG);
         setClickable(true);
+        for (String b : new String[] {"nvidia", "amd", "intel"}) {
+            try (InputStream in = c.getAssets().open(b + ".png")) {
+                logos.put(b, BitmapFactory.decodeStream(in));
+            } catch (IOException e) {
+                // The tile then shows its name only.
+            }
+        }
     }
 
     void setState(Link.State s, String reason) {
@@ -157,6 +173,14 @@ final class DashboardView extends View {
 
         float left = r.left + u * 2.5f;
         float room = x - u * 5 - left;
+        Bitmap icon = on ? stats.icon() : null;
+        if (icon != null) {
+            float side = u * 7;
+            box.set(left - u, mid - side / 2, left - u + side, mid + side / 2);
+            c.drawBitmap(icon, null, box, image);
+            left += side + u;
+            room -= side + u;
+        }
         String title = !on ? "Game Stat Monitor" : stats.game == null ? "Waiting for a game…" : stats.game;
         String up = on && stats.game != null
                 ? String.format(Locale.ROOT, "%02d:%02d:%02d", stats.seconds / 3600, stats.seconds / 60 % 60, stats.seconds % 60) : "";
@@ -262,9 +286,10 @@ final class DashboardView extends View {
             c.drawLine(g.left, y, g.right, y, line);
             if (Math.abs(y - last) >= u * 3) {
                 style(u * 2.5f, DIM, false);
+                float ly = y - u * 1.85f < g.top ? y + u * 1.85f : y - u * 1.85f; // under the line when the title is above it
                 fill.setColor(0xD9111419); // keeps the label readable over the line
-                c.drawRoundRect(g.left, y - u * 3.4f, g.left + text.measureText(names[k]) + u * 1.6f, y - u * 0.3f, u * 0.6f, u * 0.6f, fill);
-                text(c, names[k], g.left + u * 0.8f, y - u * 1.85f, Paint.Align.LEFT, u * 2.5f, DIM, false, g.width());
+                c.drawRoundRect(g.left, ly - u * 1.55f, g.left + text.measureText(names[k]) + u * 1.6f, ly + u * 1.55f, u * 0.6f, u * 0.6f, fill);
+                text(c, names[k], g.left + u * 0.8f, ly, Paint.Align.LEFT, u * 2.5f, DIM, false, g.width());
                 last = y;
             }
         }
@@ -286,7 +311,17 @@ final class DashboardView extends View {
         } else {
             w = text(c, "--", r.right - pad, y, Paint.Align.RIGHT, u * 6, FAINT, true, r.width());
         }
-        text(c, title, r.left + pad, y, Paint.Align.LEFT, u * 2.9f, DIM, false, r.width() - pad * 3 - w);
+        float x = r.left + pad;
+        Bitmap logo = logos.get(v.brand);
+        if (logo != null) {
+            // The same area for each, so a wide logo doesn't look bigger than a square one.
+            float shape = (float) logo.getWidth() / logo.getHeight();
+            float h = (float) Math.sqrt(u * u * 22 / shape), lw = h * shape;
+            box.set(x, y - h / 2, x + lw, y + h / 2);
+            c.drawBitmap(logo, null, box, image);
+            x += lw + u * 1.4f;
+        }
+        text(c, title, x, y, Paint.Align.LEFT, u * 2.9f, DIM, false, r.right - pad * 2 - w - x);
         if (!v.known()) {
             wrapped(c, v.note, r.left + pad, y + u * 5.6f, r.width() - pad * 2, u * 2.7f);
             return;

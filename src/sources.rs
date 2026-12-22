@@ -315,6 +315,27 @@ pub struct PmState {
     pub record: Option<Vec<Frame>>,
 }
 
+/// This process feeds a phone rather than a window here.
+pub static FOR_PHONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The trace session PresentMon runs under: one per build and process, so they don't stop each
+/// other's.
+fn session() -> &'static str {
+    if FOR_PHONE.load(std::sync::atomic::Ordering::Relaxed) { app_id!("", "Phone") } else { app_id!("", "") }
+}
+
+/// Ends sessions that a killed PresentMon left behind. Windows keeps those running with nobody
+/// reading them, and then every other PresentMon on the PC gets no frames.
+fn clear_leftovers() {
+    let running = crate::win::process_list().iter().any(|(_, n)| n.to_lowercase().starts_with("presentmon"));
+    if !running {
+        // Every name this app has used, including the released build's.
+        for name in ["GameStatMonitor", "GameStatMonitorPhone", "GameStatMonitorCanary", "GameStatMonitorCanaryPhone"] {
+            crate::win::stop_trace(name);
+        }
+    }
+}
+
 pub struct PresentMon {
     pub state: Arc<Mutex<PmState>>,
     child: Arc<Mutex<Option<Child>>>,
@@ -342,6 +363,7 @@ impl PresentMon {
         let (st, ch, sp) = (state.clone(), child.clone(), stop.clone());
         std::thread::spawn(move || {
             use std::sync::atomic::Ordering;
+            clear_leftovers();
             while !sp.load(Ordering::Relaxed) {
                 'tools: for exe in presentmon_candidates() {
                     for frame_type in [true, false] {
@@ -393,7 +415,7 @@ fn run_one(
         "--output_stdout",
         "--no_console_stats",
         "--session_name",
-        app_id!("", ""), // a session of its own, so two builds don't stop each other's
+        session(),
         "--stop_existing_session",
         "--terminate_on_proc_exit",
     ]);
@@ -491,6 +513,7 @@ fn kill(ch: &Arc<Mutex<Option<Child>>>) {
     if let Some(mut c) = ch.lock().unwrap().take() {
         let _ = c.kill();
         let _ = c.wait();
+        crate::win::stop_trace(session()); // killed, so it could not do that itself
     }
 }
 

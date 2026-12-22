@@ -7,6 +7,5 @@
         <item name="android:navigationBarColor">@color/bg</item>
     </style>
     <color name="bg">#080A0D</color>
-    <color name="canary">#FBBF24</color>
     <color name="accent">#38BDF8</color>
 </resources>

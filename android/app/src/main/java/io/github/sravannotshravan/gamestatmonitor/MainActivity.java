@@ -1,6 +1,7 @@
 package io.github.sravannotshravan.gamestatmonitor;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.graphics.Insets;
@@ -27,6 +28,8 @@ public final class MainActivity extends Activity {
     private static final int DIM = 0xFF9AA3B0;
     private static final int HINT = 0xFF565E6B; // clearly not something already typed in
     private static final int RED = 0xFFF87171;
+
+    private static final int SCAN = 1;
 
     private SharedPreferences prefs;
     private DashboardView dashboard; // null while the pairing page is shown
@@ -142,6 +145,14 @@ public final class MainActivity extends Activity {
         page.addView(label(getString(R.string.pair_title), 24, TEXT, 0));
         page.addView(label(getString(R.string.pair_help), 15, DIM, 8));
 
+        Button scan = new Button(this);
+        scan.setText(R.string.scan);
+        scan.setOnClickListener(v -> startActivityForResult(new Intent(this, ScanActivity.class), SCAN));
+        LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        at.topMargin = dp(16);
+        page.addView(scan, at);
+        page.addView(label(getString(R.string.or_type), 15, DIM, 8));
+
         TextView problem = label(error == null ? "" : error, 15, RED, 12);
         problem.setVisibility(error == null ? View.GONE : View.VISIBLE);
         problem.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -177,9 +188,8 @@ public final class MainActivity extends Activity {
                 problem.setVisibility(View.VISIBLE);
                 return;
             }
-            prefs.edit().putString("address", a).putString("code", c).apply();
             getSystemService(InputMethodManager.class).hideSoftInputFromWindow(code.getWindowToken(), 0);
-            showDashboard();
+            pair(a, c);
         };
         go.setOnClickListener(v -> submit.run());
         code.setOnEditorActionListener((v, action, event) -> {
@@ -201,6 +211,18 @@ public final class MainActivity extends Activity {
         }
         setContentView(scroll);
         bars(true);
+    }
+
+    private void pair(String address, String code) {
+        prefs.edit().putString("address", address).putString("code", code).apply();
+        showDashboard();
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (request != SCAN || result != RESULT_OK || data == null) return;
+        String[] p = Link.fromQr(String.valueOf(data.getStringExtra(ScanActivity.TEXT)));
+        if (p != null) pair(p[0], p[1]);
     }
 
     private EditText field(LinearLayout page, int name, int hint, String value) {

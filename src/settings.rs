@@ -509,15 +509,6 @@ impl Settings {
         std::fs::metadata(path()).and_then(|m| m.modified()).ok()
     }
 
-    /// The view that can show right now: never `Auto`. A dashboard without its second screen
-    /// still runs when a phone is the second screen, with no window of its own.
-    pub fn shown_view(&self, second_screen: bool) -> View {
-        match self.view.resolve(second_screen) {
-            View::Dashboard if !second_screen && self.phone_on => View::Overlay,
-            v => v,
-        }
-    }
-
     /// Apply the setup window's choice.
     pub fn choose(&mut self, v: View) {
         // The overlay is the whole point of overlay mode; going back to the dashboard restores
@@ -628,10 +619,8 @@ mod tests {
     fn phone_is_off_until_turned_on() {
         let old = Settings::parse("view = dashboard\nsetup_done = 1\n"); // a file from before
         assert!(!old.phone_on && old.phone_code.is_empty() && old.phone_port == phone::DEFAULT_PORT);
-        assert_eq!((old.shown_view(true), old.shown_view(false)), (View::Dashboard, View::Dashboard));
         let s = Settings { phone_on: true, phone_code: "ABCD2345".into(), phone_port: 5000, ..old };
         assert_eq!(Settings::parse(&s.to_text()), s);
-        assert_eq!((s.shown_view(true), s.shown_view(false)), (View::Dashboard, View::Overlay));
         let bad = Settings::parse("phone.enabled = 1\nphone.code = 1234\nphone.port = 80\n");
         assert!(bad.phone_code.is_empty() && bad.phone_port == phone::DEFAULT_PORT);
     }

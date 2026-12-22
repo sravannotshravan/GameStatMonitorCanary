@@ -15,7 +15,7 @@ use crate::sources::{self, GpuSample, PresentMon};
 use crate::win;
 
 mod arrange;
-mod phone;
+pub mod phone;
 pub mod setup;
 mod studio;
 
@@ -31,6 +31,8 @@ pub enum Surface {
     Overlay,
     /// Only the settings page, in a normal window.
     Settings,
+    /// No window at all: the background process that sends stats to a phone.
+    Phone,
 }
 
 const BG: Color32 = Color32::from_rgb(8, 10, 13);
@@ -135,12 +137,10 @@ pub struct App {
     close_now: bool,
     studio: studio::Studio,
     updates: crate::update::Updates,
-    /// Sends the stats to paired phones; `None` while that is off.
-    phone: Option<crate::phone::Sender>,
     /// When the frames last sent to phones were read.
     phone_frames_at: Instant,
     /// This PC's address for the settings page, and when it was looked up.
-    phone_address: (Instant, Option<String>),
+    phone_address: phone::Address,
 }
 
 impl App {
@@ -192,9 +192,8 @@ impl App {
             lossless_at: Instant::now() - Duration::from_secs(60),
             arrange: Default::default(),
             close_now: false,
-            studio: studio::Studio::new(ctx, surface != Surface::Settings),
+            studio: studio::Studio::new(ctx, matches!(surface, Surface::Dashboard | Surface::Overlay)),
             updates: Default::default(),
-            phone: None,
             phone_frames_at: Instant::now(),
             phone_address: (Instant::now() - Duration::from_secs(60), None),
         }
@@ -416,7 +415,7 @@ pub fn run(fixed_pid: Option<u32>, open_settings: Option<String>, surface: Surfa
             .with_taskbar(false)
             .with_mouse_passthrough(true)
             .with_transparent(true),
-        Surface::Settings => egui::ViewportBuilder::default().with_icon(app_icon()).with_title(SETTINGS_TITLE).with_inner_size([820.0, 620.0]).with_min_inner_size([560.0, 420.0]),
+        _ => egui::ViewportBuilder::default().with_icon(app_icon()).with_title(SETTINGS_TITLE).with_inner_size([820.0, 620.0]).with_min_inner_size([560.0, 420.0]),
     };
     let opts = eframe::NativeOptions {
         viewport,
@@ -467,7 +466,6 @@ impl eframe::App for App {
             }
             self.sample(rtss.as_deref());
             self.bench_sample();
-            self.phone_tick();
         }
         ctx.request_repaint_after(Duration::from_millis(if self.arrange.on || self.studio.busy() { 16 } else { 250 }));
 

@@ -722,6 +722,37 @@ pub fn try_lock(name: &str) -> bool {
     }
 }
 
+/// Ends a trace session by name; nothing happens if there is none.
+pub fn stop_trace(name: &str) {
+    use windows_sys::Win32::System::Diagnostics::Etw::*;
+    const NAMES: usize = 2 * 1024 * 2; // room for the session's and its log file's name
+    let size = size_of::<EVENT_TRACE_PROPERTIES>() + NAMES;
+    let mut buf = vec![0u64; size.div_ceil(8)];
+    let p = buf.as_mut_ptr().cast::<EVENT_TRACE_PROPERTIES>();
+    unsafe {
+        (*p).Wnode.BufferSize = size as u32;
+        (*p).LoggerNameOffset = size_of::<EVENT_TRACE_PROPERTIES>() as u32;
+        (*p).LogFileNameOffset = (size_of::<EVENT_TRACE_PROPERTIES>() + NAMES / 2) as u32;
+        ControlTraceW(std::mem::zeroed(), wide(name).as_ptr(), p, EVENT_TRACE_CONTROL_STOP);
+    }
+}
+
+/// A named sign other processes can see with `mutex_exists`, for as long as this is kept.
+pub struct Flag(HANDLE);
+impl Flag {
+    pub fn raise(name: &str) -> Flag {
+        let n = wide(name);
+        Flag(unsafe { windows_sys::Win32::System::Threading::CreateMutexW(std::ptr::null(), 0, n.as_ptr()) })
+    }
+}
+impl Drop for Flag {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe { CloseHandle(self.0) };
+        }
+    }
+}
+
 /// Whether some process holds the named mutex (for example the dashboard's).
 pub fn mutex_exists(name: &str) -> bool {
     unsafe {

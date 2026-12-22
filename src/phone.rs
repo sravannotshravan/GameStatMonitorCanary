@@ -7,6 +7,7 @@
 //! phone  GSM1 <proof>        HMAC-SHA256 of the nonce, keyed with the pairing code, in hex
 //! PC     OK                  or `NO code`, `NO version`, `NO busy`, then closes
 //! PC     {"v":1,…}           one JSON object per line, about 4 a second
+//! PC     {"v":1,"icon":…}    the game's icon, once per game and phone
 //! ```
 //!
 //! The code itself is never sent. Nothing after the proof is read, so a phone can't ask for or
@@ -39,9 +40,11 @@ struct Shared {
     open: AtomicUsize,
     /// Paired phones being sent stats.
     phones: AtomicUsize,
-    error: Mutex<Option<String>>,
+    port_taken: AtomicBool,
     /// The newest message and its number, so each phone sends it once.
     latest: Mutex<(u64, Arc<str>)>,
+    /// The same for the game's icon.
+    icon: Mutex<(u64, Arc<str>)>,
     fresh: Condvar,
 }
 
@@ -63,10 +66,10 @@ impl Sender {
             while !sh.stop.load(Ordering::Relaxed) {
                 match TcpListener::bind((bind, port)) {
                     Ok(l) => {
-                        *sh.error.lock().unwrap() = None;
+                        sh.port_taken.store(false, Ordering::Relaxed);
                         listen(&l, &sh, &key);
                     }
-                    Err(_) => *sh.error.lock().unwrap() = Some(format!("Port {port} is in use. Close other copies of this app")),
+                    Err(_) => sh.port_taken.store(true, Ordering::Relaxed),
                 }
                 std::thread::sleep(Duration::from_millis(500));
             }
@@ -78,8 +81,14 @@ impl Sender {
         self.shared.phones.load(Ordering::Relaxed)
     }
 
-    pub fn error(&self) -> Option<String> {
-        self.shared.error.lock().unwrap().clone()
+    pub fn port_taken(&self) -> bool {
+        self.shared.port_taken.load(Ordering::Relaxed)
+    }
+
+    /// Sent once to every phone, also to ones that connect later.
+    pub fn set_icon(&self, json: String) {
+        let mut i = self.shared.icon.lock().unwrap();
+        *i = (i.0 + 1, json.into());
     }
 
     /// Hands every paired phone one JSON object (no line breaks).
@@ -154,6 +163,7 @@ fn check(line: &str, code: &str, nonce: &str) -> &'static str {
 }
 
 fn send(mut s: &TcpStream, sh: &Shared) -> std::io::Result<()> {
+    let mut icon_seen = 0;
     let mut seen = sh.latest.lock().unwrap().0; // start with the next one, never an old one
     loop {
         let l = sh.latest.lock().unwrap();
@@ -167,6 +177,11 @@ fn send(mut s: &TcpStream, sh: &Shared) -> std::io::Result<()> {
         seen = l.0;
         let line = format!("{}\n", l.1);
         drop(l); // a slow phone must not hold up the others
+        let icon = sh.icon.lock().unwrap().clone();
+        if icon.0 != icon_seen {
+            icon_seen = icon.0;
+            s.write_all(format!("{}\n", icon.1).as_bytes())?;
+        }
         s.write_all(line.as_bytes())?;
     }
 }
@@ -253,6 +268,11 @@ pub fn show_code(c: &str) -> String {
     c.split_at_checked(CODE_LEN / 2).map(|(a, b)| format!("{a}-{b}")).unwrap_or_default()
 }
 
+/// What the QR code says; the phone app reads the same two things people can type.
+pub fn qr_text(address: &str, port: u16, code: &str) -> String {
+    format!("GSM{VERSION}:{address}:{port}:{code}")
+}
+
 fn random<const N: usize>() -> Option<[u8; N]> {
     let mut b = [0u8; N];
     (unsafe { BCryptGenRandom(null_mut(), b.as_mut_ptr(), N as u32, BCRYPT_USE_SYSTEM_PREFERRED_RNG) } == 0).then_some(b)
@@ -276,15 +296,20 @@ pub struct Reading {
     pub value: Option<f32>,
     /// Top of the graph, when the value has one (total memory, power limit).
     pub max: Option<f32>,
+    /// Whose logo goes with it: `nvidia`, `amd` or `intel`.
+    pub brand: Option<&'static str>,
     pub note: String,
 }
 
 impl Reading {
     pub fn new(value: Option<f32>, note: impl Into<String>) -> Reading {
-        Reading { value, max: None, note: note.into() }
+        Reading { value, note: note.into(), ..Default::default() }
     }
     pub fn of(self, max: f32) -> Reading {
         Reading { max: Some(max).filter(|m| *m > 0.0), ..self }
+    }
+    pub fn by(self, brand: Option<&'static str>) -> Reading {
+        Reading { brand, ..self }
     }
 }
 
@@ -310,6 +335,7 @@ impl Message {
             .iter()
             .map(|(id, r)| {
                 let max = r.max.map(|m| format!(",\"max\":{}", number(Some(m)))).unwrap_or_default();
+                let max = max + &r.brand.map(|b| format!(",\"brand\":{}", quoted(b))).unwrap_or_default();
                 format!("{}:{{\"value\":{}{max},\"note\":{}}}", quoted(id), number(r.value), quoted(&r.note))
             })
             .collect();
@@ -321,6 +347,23 @@ impl Message {
             frames.join(",")
         )
     }
+}
+
+/// The game's icon as plain pixels, which spares both sides an image format.
+pub fn icon_json(game: &str, size: usize, rgba: &[u8]) -> String {
+    format!("{{\"v\":{VERSION},\"icon\":{{\"game\":{},\"size\":{size},\"rgba\":\"{}\"}}}}", quoted(game), base64(rgba))
+}
+
+fn base64(b: &[u8]) -> String {
+    const L: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut o = String::with_capacity(b.len().div_ceil(3) * 4);
+    for c in b.chunks(3) {
+        let n = u32::from_be_bytes([0, c[0], *c.get(1).unwrap_or(&0), *c.get(2).unwrap_or(&0)]);
+        for i in 0..4 {
+            o.push(if i <= c.len() { L[(n >> (18 - 6 * i)) as usize & 63] as char } else { '=' });
+        }
+    }
+    o
 }
 
 fn number(v: Option<f32>) -> String {
@@ -394,7 +437,7 @@ mod tests {
             game: Some(("Say \"hi\"\\\n".into(), 65)),
             readings: vec![
                 ("fps", Reading::new(Some(143.6), "PresentMon")),
-                ("vram", Reading::new(Some(5.25), "").of(8.0)),
+                ("vram", Reading::new(Some(5.25), "").of(8.0).by(Some("amd"))),
                 ("gpu_temp", Reading::new(None, "No sensor")),
                 ("ram", Reading::new(Some(f32::NAN), "").of(0.0)),
             ],
@@ -402,9 +445,16 @@ mod tests {
         };
         assert_eq!(
             m.to_json(),
-            r#"{"v":1,"time":"20:45","game":{"title":"Say \"hi\"\\\u000a","seconds":65},"readings":{"fps":{"value":143.60,"note":"PresentMon"},"vram":{"value":5.25,"max":8.00,"note":""},"gpu_temp":{"value":null,"note":"No sensor"},"ram":{"value":null,"note":""}},"frames":[6.94,7.10]}"#
+            r#"{"v":1,"time":"20:45","game":{"title":"Say \"hi\"\\\u000a","seconds":65},"readings":{"fps":{"value":143.60,"note":"PresentMon"},"vram":{"value":5.25,"max":8.00,"brand":"amd","note":""},"gpu_temp":{"value":null,"note":"No sensor"},"ram":{"value":null,"note":""}},"frames":[6.94,7.10]}"#
         );
         assert_eq!(Message::default().to_json(), r#"{"v":1,"time":"","game":null,"readings":{},"frames":[]}"#);
+    }
+
+    #[test]
+    fn icon_and_qr_are_readable() {
+        assert_eq!([&b""[..], b"f", b"fo", b"foo", b"foob"].map(base64), ["", "Zg==", "Zm8=", "Zm9v", "Zm9vYg=="]);
+        assert_eq!(icon_json("A \"B\"", 1, &[255, 0, 0, 255]), r#"{"v":1,"icon":{"game":"A \"B\"","size":1,"rgba":"/wAA/w=="}}"#);
+        assert_eq!(qr_text("192.168.1.20", 47810, CODE), "GSM1:192.168.1.20:47810:ABCD2345");
     }
 
     /// Connects, answers with `code`, and returns the reply and the connection.
@@ -447,9 +497,15 @@ mod tests {
             std::thread::sleep(Duration::from_millis(5));
         }
         std::thread::sleep(Duration::from_millis(50)); // it waits for the next message
-        sender.publish("{\"n\":1}".into());
-        r.read_line(&mut line).unwrap();
-        assert_eq!(line, "{\"n\":1}\n");
+        sender.set_icon("{\"icon\":1}".into());
+        for n in 1..=2 {
+            sender.publish(format!("{{\"n\":{n}}}"));
+            for want in ["{\"icon\":1}\n".to_string(), format!("{{\"n\":{n}}}\n")].into_iter().skip(n - 1) {
+                line.clear();
+                r.read_line(&mut line).unwrap();
+                assert_eq!(line, want); // the icon comes once
+            }
+        }
 
         drop(sender);
         line.clear();

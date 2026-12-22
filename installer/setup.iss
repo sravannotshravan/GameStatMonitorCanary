@@ -67,11 +67,13 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 Root: HKCU; Subkey: "Software\Microsoft\DirectX\UserGpuPreferences"; ValueType: string; ValueName: "{app}\{#AppExe}"; ValueData: "GpuPreference=1;"; Flags: uninsdeletevalue
 ; The setup questions decide whether the watcher starts with Windows; uninstalling removes it.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#AppName}"; Flags: uninsdeletevalue dontcreatekey
+; The same for the process that sends stats to a phone.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "{#AppName} phone"; Flags: uninsdeletevalue dontcreatekey
 
 [Run]
 ; First install: go straight on to the setup questions.
 Filename: "{app}\{#AppExe}"; Parameters: "--setup"; Check: FirstInstall; Flags: nowait skipifsilent
-; Update: start the watcher again if the user has it on.
+; Update: start the watcher and the phone sender again if the user has them on.
 Filename: "{app}\{#AppExe}"; Parameters: "--resume"; Check: not FirstInstall; Flags: nowait
 Filename: "{app}\{#AppExe}"; Description: "Open {#AppName}"; Check: not FirstInstall; Flags: nowait postinstall skipifsilent unchecked
 

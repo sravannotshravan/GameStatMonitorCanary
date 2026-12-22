@@ -75,7 +75,7 @@ The GPU tile shows which card is working, here an RTX 4060 and then a Radeon 890
 
 To remove the app, go to **Settings > Apps > Installed apps**. Uninstalling asks whether to delete your settings and benchmark results too.
 
-Your settings and benchmark results stay in the app's folder, `%LOCALAPPDATA%\Programs\Game Stat Monitor`. The app never sends them anywhere. The only stats that leave your PC are the live ones, if you turn on the experimental [phone sender](android/README.md), and those stay on your home network.
+Your settings and benchmark results stay in the app's folder, `%LOCALAPPDATA%\Programs\Game Stat Monitor`. The app never sends them anywhere. The only stats that leave your PC are the live ones and the game's name and icon, if you turn on the experimental [phone sender](android/README.md), and those stay on your home network.
 
 ## Updates
 
@@ -150,7 +150,7 @@ The installer lands in `target\installer`. To publish a version, set it in `Carg
 
 To run without the installer, copy `target\release\GameStatMonitor.exe` into a folder named `app` and run `install.ps1`. `uninstall.ps1` undoes that.
 
-Set `GSM_SETUP_STEP` to 0-6 to open the setup on a given page (`GameStatMonitor.exe --setup`).
+Set `GSM_SETUP_STEP` to 0-8 to open the setup on a given page (`GameStatMonitor.exe --setup`).
 
 Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -160,8 +160,9 @@ This project was written with help from Claude (Anthropic).
 
 The code is under the [MIT licence](LICENSE). These pictures are not covered by it:
 
-- `assets/overlay.png`, and the game shown in `assets/dashboard.png` and the setup pictures in `docs/`: a screenshot of Black Mesa, © Crowbar Collective.
+- `assets/overlay.png`, and the game shown in `assets/dashboard.png`, `assets/phone.png` and the setup pictures in `docs/`: a screenshot of Black Mesa, © Crowbar Collective.
 - `assets/dashboard.png`: the author's desk photo, restyled with an AI image generator (Google Gemini), with the screens added afterwards. The numbers are examples.
+- `assets/phone.png`: the author's photo, darkened, with both screens replaced. The numbers are examples.
 - `docs/dashboard.png` shows Minecraft's name only. Minecraft is a trademark of Microsoft.
 - `assets/logos/`: the NVIDIA, AMD and Intel logos are trademarks of their owners, redrawn here only to show whose hardware is in your PC.
 

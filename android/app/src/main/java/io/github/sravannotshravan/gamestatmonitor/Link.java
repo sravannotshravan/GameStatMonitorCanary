@@ -172,6 +172,14 @@ final class Link implements Runnable {
         return c;
     }
 
+    /** Address and code from the PC's QR code, or null if it is some other code. */
+    static String[] fromQr(String text) {
+        String[] p = text.split(":");
+        if (p.length != 4 || !p[0].equals("GSM" + VERSION)) return null;
+        String address = cleanAddress(p[1] + ":" + p[2]), code = cleanCode(p[3]);
+        return address == null || code == null ? null : new String[] {address, code};
+    }
+
     /** An IPv4 address, with an optional port, or null. */
     static String cleanAddress(String typed) {
         String a = typed.trim();

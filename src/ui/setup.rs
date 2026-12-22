@@ -22,6 +22,8 @@ const BODY: Color32 = Color32::from_rgb(178, 186, 198);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Step {
+    Start,
+    Phone,
     View,
     Overlay,
     Controller,
@@ -31,7 +33,10 @@ enum Step {
     Summary,
 }
 
-const STEPS: [(Step, &str); 7] = [
+/// Every page in order; `steps` leaves out the ones that don't apply.
+const STEPS: [(Step, &str); 9] = [
+    (Step::Start, "Start"),
+    (Step::Phone, "Phone"),
     (Step::View, "View"),
     (Step::Overlay, "Overlay"),
     (Step::Controller, "Controller"),
@@ -40,6 +45,10 @@ const STEPS: [(Step, &str); 7] = [
     (Step::General, "General"),
     (Step::Summary, "Finish"),
 ];
+
+fn steps(s: &Settings) -> Vec<(Step, &'static str)> {
+    STEPS.into_iter().filter(|p| p.0 != Step::Phone || s.phone_on).collect()
+}
 
 /// Recording quality presets: (name, encoder quality level).
 const QUALITY: [(&str, u32); 3] = [("High (bigger files)", 19), ("Balanced", 23), ("Small files", 28)];
@@ -54,6 +63,15 @@ enum Test {
     Failed,
 }
 
+struct Card<'a> {
+    accent: Color32,
+    title: &'a str,
+    /// On the button.
+    label: &'a str,
+    lines: &'a [(&'a str, Color32)],
+    in_use: bool,
+}
+
 struct Setup {
     /// The choices so far; saved by Finish.
     s: Settings,
@@ -66,6 +84,8 @@ struct Setup {
     detected: Arc<std::sync::atomic::AtomicBool>,
     overlay_img: TextureHandle,
     dash_img: TextureHandle,
+    phone_img: TextureHandle,
+    phone_address: super::phone::Address,
     logo: TextureHandle,
     second: bool,
     checked: Instant,
@@ -113,9 +133,11 @@ pub fn run() {
                 ctx.request_repaint();
             });
             // `GSM_SETUP_STEP=n` opens on a page, for checking the layout.
-            let step = std::env::var("GSM_SETUP_STEP").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(0).min(STEPS.len() - 1);
+            let step = std::env::var("GSM_SETUP_STEP").ok().and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
+            let s = Settings::load();
+            let step = step.min(steps(&s).len() - 1);
             Ok(Box::new(Setup {
-                s: Settings::load(),
+                s,
                 step,
                 reached: step,
                 preview_size: vec2(100.0, 10.0),
@@ -123,6 +145,8 @@ pub fn run() {
                 detected,
                 overlay_img: load_image(&cc.egui_ctx, "setup-overlay", include_bytes!("../../assets/overlay.png")),
                 dash_img: load_image(&cc.egui_ctx, "setup-dashboard", include_bytes!("../../assets/dashboard.png")),
+                phone_img: load_image(&cc.egui_ctx, "setup-phone", include_bytes!("../../assets/phone.png")),
+                phone_address: (Instant::now() - Duration::from_secs(60), None),
                 logo: load_image(&cc.egui_ctx, "setup-logo", crate::channel::ICON),
                 second: win::target_monitor().is_some(),
                 checked: Instant::now(),
@@ -162,14 +186,19 @@ impl eframe::App for Setup {
 
 impl Setup {
     fn wizard(&mut self, ui: &mut egui::Ui, full: Rect) {
-        self.steps(ui, Rect::from_min_size(full.min, vec2(full.width(), 46.0)));
+        self.step_names(ui, Rect::from_min_size(full.min, vec2(full.width(), 46.0)));
         let head = pos2(full.left() + 28.0, full.top() + 72.0);
-        let step = STEPS[self.step].0;
+        let step = steps(&self.s)[self.step].0;
+        if step == Step::Start {
+            self.start(ui, full);
+            return;
+        }
         if step == Step::View {
             self.choose(ui, full);
             return;
         }
         let (title, sub) = match step {
+            Step::Phone => ("Pair your phone", "Install the Game Stat Monitor app on an Android phone or tablet on the same Wi-Fi. Experimental."),
             Step::Overlay if self.s.view == View::Overlay => ("Set up your overlay", "The same look is used on your game screen and in your recordings."),
             Step::Overlay if self.s.view == View::Auto => ("Set up your overlay", "Shown on your game screen when there's no second screen, and added to your recordings."),
             Step::Overlay => ("Set up the stats overlay", "Added to your recordings. It can also show on your game screen beside the dashboard."),
@@ -177,7 +206,7 @@ impl Setup {
             Step::Recording => ("Set up recording", "Uses your graphics card's video encoder. The overlays are added after the game closes."),
             Step::Shortcuts => ("Shortcuts and benchmarks", "These work while you play. Pick ones your games don't use."),
             Step::General => ("Startup, screens and anti-cheat", "When things appear, where, and when they stay out of the way."),
-            _ => ("Ready to finish?", "Check your choices. Nothing is saved until you press Finish."),
+            _ => ("Ready to finish?", "Check your choices, then press Finish to save them."),
         };
         let p = ui.painter().clone();
         text(&p, head, Align2::LEFT_CENTER, title, 26.0, TEXT);
@@ -186,9 +215,20 @@ impl Setup {
         let foot = full.bottom() - 58.0;
         let body = Rect::from_min_max(pos2(full.left() + 28.0, full.top() + 122.0), pos2(full.right() - 28.0, foot - 10.0));
         let preview = matches!(step, Step::Overlay | Step::Controller);
-        let left = if preview { Rect::from_min_max(body.min, pos2(body.left() + 500.0, body.bottom())) } else { body };
+        let left = if step == Step::Phone {
+            Rect::from_min_max(body.min, pos2(body.left() + 440.0, body.bottom()))
+        } else if preview { Rect::from_min_max(body.min, pos2(body.left() + 500.0, body.bottom())) } else { body };
         let mut c = ui.new_child(egui::UiBuilder::new().max_rect(left).id_salt(("setup-page", self.step)));
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(&mut c, |ui| match step {
+            Step::Phone => {
+                super::phone::pairing(ui, &self.s, &mut self.phone_address);
+                ui.add_space(6.0);
+                super::phone::status(ui, &self.s);
+                ui.add_space(6.0);
+                note(ui, "If Windows asks about network access, allow private networks only.");
+                ui.add_space(6.0);
+                note(ui, super::phone::PHONE_NOTE);
+            }
             Step::Overlay => self.page_overlay(ui),
             Step::Controller => self.page_controller(ui),
             Step::Recording => self.page_recording(ui),
@@ -196,6 +236,10 @@ impl Setup {
             Step::General => self.page_general(ui),
             _ => self.page_summary(ui),
         });
+        if step == Step::Phone {
+            let w = body.right() - left.right() - 28.0;
+            self.phone_picture(ui, Rect::from_min_size(pos2(left.right() + 28.0, body.top()), vec2(w, w * 9.0 / 16.0)));
+        }
         if preview {
             // Show only this page's overlay, whether or not it is switched on for recordings.
             let mut s = self.s.clone();
@@ -219,6 +263,7 @@ impl Setup {
                 self.s.setup_done = true;
                 self.s.save();
                 crate::autostart::set(self.s.watch);
+                crate::autostart::set_phone(self.s.phone_on);
                 self.done = Some(self.s.view);
             } else {
                 self.go(self.step + 1);
@@ -227,7 +272,7 @@ impl Setup {
         // Everything has a sensible default, so the rest can be skipped.
         let skip = Rect::from_min_size(pos2(full.left() + 28.0, foot + 11.0), vec2(230.0, 36.0));
         if !last && ui.put(skip, plain("Keep the rest as it is")).clicked() {
-            self.go(STEPS.len() - 1);
+            self.go(steps(&self.s).len() - 1);
         }
     }
 
@@ -237,11 +282,12 @@ impl Setup {
     }
 
     /// The page names across the top: done, current, and still to come.
-    fn steps(&mut self, ui: &mut egui::Ui, r: Rect) {
+    fn step_names(&mut self, ui: &mut egui::Ui, r: Rect) {
         let p = ui.painter().clone();
         p.rect_filled(r, CornerRadius::ZERO, PANEL);
-        let w = (r.width() - 40.0) / STEPS.len() as f32;
-        for (i, (_, name)) in STEPS.iter().enumerate() {
+        let all = steps(&self.s);
+        let w = (r.width() - 40.0) / all.len() as f32;
+        for (i, (_, name)) in all.iter().enumerate() {
             let c = Rect::from_min_size(pos2(r.left() + 20.0 + i as f32 * w, r.top()), vec2(w, r.height()));
             let now = i == self.step;
             let open = i <= self.reached;
@@ -258,13 +304,8 @@ impl Setup {
 
     fn choose(&mut self, ui: &mut egui::Ui, full: Rect) {
         let p = ui.painter().clone();
-        // Logo and name, centred as one line.
-        let (side, y) = (44.0, full.top() + 78.0);
-        let name = p.layout_no_wrap(crate::channel::NAME.into(), egui::FontId::proportional(24.0), TEXT);
-        let x = full.center().x - (side + 12.0 + name.size().x) / 2.0;
-        p.image(self.logo.id(), Rect::from_min_size(pos2(x, y - side / 2.0), vec2(side, side)), Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)), Color32::WHITE);
-        p.galley(pos2(x + side + 12.0, y - name.size().y / 2.0), name, TEXT);
-        text(&p, pos2(full.center().x, full.top() + 126.0), Align2::CENTER_CENTER, "Where do you want your stats?", 26.0, TEXT);
+        self.brand(&p, full);
+        text(&p, pos2(full.center().x, full.top() + 126.0), Align2::CENTER_CENTER, if self.s.phone_on { "And where on this PC?" } else { "Where do you want your stats?" }, 26.0, TEXT);
         text(&p, pos2(full.center().x, full.top() + 154.0), Align2::CENTER_CENTER, "You can change this any time in Settings, on the General tab.", 15.0, BODY);
         let (m, gap) = (24.0, 20.0);
         let w = (full.width() - m * 2.0 - gap * 2.0) / 3.0;
@@ -277,7 +318,7 @@ impl Setup {
                 let done = self.s.setup_done;
                 self.s.choose(v);
                 self.s.setup_done = done;
-                self.go(1);
+                self.go(self.step + 1);
             }
         }
     }
@@ -505,12 +546,12 @@ impl Setup {
 
     fn page_summary(&mut self, ui: &mut egui::Ui) {
         let mut go = None;
-        egui::Grid::new("setup-sum").num_columns(3).spacing([28.0, 16.0]).show(ui, |ui| {
+        egui::Grid::new("setup-sum").num_columns(3).spacing([28.0, 14.0]).show(ui, |ui| {
             for (step, name, val) in summary(&self.s) {
                 ui.label(RichText::new(name).color(BODY));
                 ui.label(RichText::new(val).size(16.0));
                 if ui.link("Change").clicked() {
-                    go = STEPS.iter().position(|(s, _)| *s == step);
+                    go = steps(&self.s).iter().position(|(s, _)| *s == step);
                 }
                 ui.end_row();
             }
@@ -524,23 +565,59 @@ impl Setup {
         }
     }
 
-    /// One big choice: picture, what it is, button.
+    /// Logo and name, centred as one line.
+    fn brand(&self, p: &egui::Painter, full: Rect) {
+        let (side, y) = (44.0, full.top() + 78.0);
+        let name = p.layout_no_wrap(crate::channel::NAME.into(), egui::FontId::proportional(24.0), TEXT);
+        let x = full.center().x - (side + 12.0 + name.size().x) / 2.0;
+        p.image(self.logo.id(), Rect::from_min_size(pos2(x, y - side / 2.0), vec2(side, side)), Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)), Color32::WHITE);
+        p.galley(pos2(x + side + 12.0, y - name.size().y / 2.0), name, TEXT);
+    }
+
+    /// The first question; the phone's page follows only if one is used.
+    fn start(&mut self, ui: &mut egui::Ui, full: Rect) {
+        let p = ui.painter().clone();
+        self.brand(&p, full);
+        text(&p, pos2(full.center().x, full.top() + 126.0), Align2::CENTER_CENTER, "What are you setting up?", 26.0, TEXT);
+        text(&p, pos2(full.center().x, full.top() + 154.0), Align2::CENTER_CENTER, "You can add or remove a phone any time in Settings, on the Phone tab.", 15.0, BODY);
+        let (w, gap, top) = (440.0, 28.0, full.top() + 176.0);
+        for (i, phone) in [false, true].into_iter().enumerate() {
+            let r = Rect::from_min_size(pos2(full.center().x - w - gap / 2.0 + i as f32 * (w + gap), top), vec2(w, full.bottom() - top - 16.0));
+            let card = if phone {
+                Card { accent: GOOD, title: "Phone + PC", label: "Set up both", lines: &[("Live stats on an Android phone or tablet, over your Wi-Fi.", BODY), ("On this PC too, if you like.", BODY)], in_use: self.s.phone_on }
+            } else {
+                Card { accent: C_FPS, title: "This PC only", label: "Set up this PC", lines: &[("Stats on your game or on a second screen.", BODY), ("Nothing is sent anywhere.", BODY)], in_use: !self.s.phone_on }
+            };
+            let clicked = self.big_card(ui, r, card, |ui, r| if phone { self.phone_picture(ui, r) } else { self.view_picture(ui, r, View::Auto) });
+            if clicked {
+                self.s.phone_on = phone;
+                if phone {
+                    self.connect_phone();
+                }
+                self.reached = 0; // the pages after this one may be different now
+                self.go(1);
+            }
+        }
+    }
+
+    /// Pairing needs the sender running, so this one choice is saved before Finish.
+    fn connect_phone(&mut self) {
+        if self.s.phone_code.is_empty() {
+            self.s.phone_code = crate::phone::new_code().unwrap_or_default();
+        }
+        let mut saved = Settings::load();
+        (saved.phone_on, saved.phone_code) = (true, self.s.phone_code.clone());
+        saved.save();
+        crate::autostart::set_phone(true);
+    }
+
+    /// One way to see the stats.
     fn card(&self, ui: &mut egui::Ui, r: Rect, v: View) -> bool {
         let (accent, title, label) = match v {
             View::Overlay => (C_FPS, "On-screen overlay", "Use the overlay"),
             View::Auto => (GOOD, "Automatic", "Use automatic"),
             View::Dashboard => (C_MEM, "Second-screen dashboard", "Use the dashboard"),
         };
-        let resp = ui.interact(r, egui::Id::new(("setup-card", label)), egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
-        let hot = resp.hovered();
-        let p = ui.painter().clone();
-        p.rect(r, CornerRadius::same(12), PANEL, Stroke::new(if hot { 2.0 } else { 1.0 }, if hot { accent } else { EDGE }), StrokeKind::Inside);
-        let img = Rect::from_min_size(r.min + vec2(10.0, 10.0), vec2(r.width() - 20.0, (r.width() - 20.0) * 9.0 / 16.0));
-        self.view_picture(ui, img, v);
-
-        let x = r.left() + 18.0;
-        let mut y = img.bottom() + 26.0;
-        text(&p, pos2(x, y), Align2::LEFT_CENTER, title, 21.0, TEXT);
         let lines: [(&str, Color32); 4] = match v {
             View::Overlay => [
                 ("A slim bar of live stats on your game.", BODY),
@@ -561,13 +638,30 @@ impl Setup {
                 if self.second { ("Second screen found.", GOOD) } else { ("No second screen connected right now.", WARN) },
             ],
         };
+        let in_use = self.s.view == v;
+        self.big_card(ui, r, Card { accent, title, label, lines: &lines, in_use }, |ui, img| self.view_picture(ui, img, v))
+    }
+
+    /// One big choice: picture, what it is, button.
+    fn big_card(&self, ui: &mut egui::Ui, r: Rect, card: Card, draw: impl FnOnce(&mut egui::Ui, Rect)) -> bool {
+        let Card { accent, title, label, lines, in_use } = card;
+        let resp = ui.interact(r, egui::Id::new(("setup-card", label)), egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+        let hot = resp.hovered();
+        let p = ui.painter().clone();
+        p.rect(r, CornerRadius::same(12), PANEL, Stroke::new(if hot { 2.0 } else { 1.0 }, if hot { accent } else { EDGE }), StrokeKind::Inside);
+        let img = Rect::from_min_size(r.min + vec2(10.0, 10.0), vec2(r.width() - 20.0, (r.width() - 20.0) * 9.0 / 16.0));
+        draw(ui, img);
+
+        let x = r.left() + 18.0;
+        let mut y = img.bottom() + 26.0;
+        text(&p, pos2(x, y), Align2::LEFT_CENTER, title, 21.0, TEXT);
         y += 32.0;
-        for (s, c) in lines {
+        for &(s, c) in lines {
             text(&p, pos2(x, y), Align2::LEFT_CENTER, s, 15.0, c);
             y += 24.0;
         }
         let b = Rect::from_min_size(pos2(x, r.bottom() - 52.0), vec2(r.width() - 36.0, 36.0));
-        if self.s.setup_done && self.s.view == v {
+        if in_use && self.s.setup_done {
             // Not beside the title: the longest one leaves no room.
             text(&p, pos2(x, b.top() - 16.0), Align2::LEFT_CENTER, "In use now", 14.0, GOOD);
         }
@@ -600,6 +694,17 @@ impl Setup {
         }
     }
 
+    fn phone_picture(&self, ui: &egui::Ui, r: Rect) {
+        let p = ui.painter().with_clip_rect(r);
+        picture(&p, &self.phone_img, r);
+        let at = |x: f32, y: f32| pos2(r.left() + r.width() * x, r.top() + r.height() * y);
+        let c = Rect::from_min_max(at(0.03, 0.56), at(0.24, 0.94));
+        let line = Stroke::new(1.0, C_MEM.gamma_multiply(0.6));
+        p.line_segment([at(0.518, 0.775), c.right_top() + vec2(0.0, 8.0)], line);
+        p.line_segment([at(0.545, 0.95), c.right_bottom() - vec2(0.0, 8.0)], line);
+        fps_close_up(&p, c);
+    }
+
     /// The overlay as it looks in a game, with the chosen colours.
     fn sample_bar(&self, ui: &mut egui::Ui, r: Rect, items: &[OvItem]) {
         let s = Settings {
@@ -622,11 +727,17 @@ impl Setup {
         let p = ui.painter().clone();
         let w = 620.0;
         let img = Rect::from_min_size(pos2(full.center().x - w / 2.0, full.top() + 26.0), vec2(w, w * 9.0 / 16.0));
-        self.view_picture(ui, img, v);
+        if self.s.phone_on {
+            self.phone_picture(ui, img);
+        } else {
+            self.view_picture(ui, img, v);
+        }
         let cx = full.center().x;
         let y = img.bottom() + 42.0;
         text(&p, pos2(cx, y), Align2::CENTER_CENTER, "You're all set", 28.0, TEXT);
-        let (a, b) = if !self.s.watch {
+        let (a, b) = if self.s.phone_on && !self.s.watch {
+            ("Your phone shows your stats whenever you play.".to_string(), concat!("To see them on this PC too, open ", app_name!(), " from the Start menu first.").to_string())
+        } else if !self.s.watch {
             (concat!("Open ", app_name!(), " from the Start menu before you play.").to_string(), "To have it open by itself, turn that on in Settings, on the General tab.".to_string())
         } else if v == View::Auto {
             let now = if self.second { "the dashboard, on your second screen" } else { "the overlay, as only one screen is connected" };
@@ -689,6 +800,7 @@ fn summary(s: &Settings) -> Vec<(Step, &'static str, String)> {
     let bench = if s.bench_seconds == 0 { "until you stop it".to_string() } else { format!("{} seconds", s.bench_seconds) };
     vec![
         (Step::View, "Stats view", s.view.label().into()),
+        (if s.phone_on { Step::Phone } else { Step::Start }, "Phone", if s.phone_on { "Gets your stats over Wi-Fi" } else { "Off" }.into()),
         (Step::Overlay, "Stats overlay", format!("{}, {}", s.ov_anchor.label(), shown(s.ov_enabled, s.rec_stats))),
         (Step::Controller, "Controller", format!("{}, {}", s.pad_anchor.label(), shown(s.pad_enabled, s.rec_pad))),
         (Step::Recording, "Recording", format!("{}, {} fps, {}", recorder::encoder_label(&s.rec_encoder), s.rec_fps, quality)),
@@ -779,13 +891,24 @@ mod tests {
         s.rec_quality = 21;
         let t: Vec<String> = summary(&s).into_iter().map(|r| r.2).collect();
         assert_eq!(t[0], "On-screen overlay");
-        assert!(t[1].ends_with("on your game screen and in recordings"));
-        assert!(t[3].ends_with("Quality 21"));
+        assert_eq!(t[1], "Off");
+        assert!(t[2].ends_with("on your game screen and in recordings"));
+        assert!(t[4].ends_with("Quality 21"));
+    }
+
+    #[test]
+    fn the_phone_page_is_only_for_phones() {
+        let mut s = Settings::default();
+        assert!(!steps(&s).iter().any(|p| p.0 == Step::Phone));
+        assert_eq!(steps(&s)[1].0, Step::View);
+        s.phone_on = true;
+        assert_eq!(steps(&s).len(), STEPS.len());
+        assert_eq!(steps(&s)[1].0, Step::Phone);
     }
 
     #[test]
     fn bundled_images_decode() {
-        for png in [&include_bytes!("../../assets/overlay.png")[..], &include_bytes!("../../assets/dashboard.png")[..]] {
+        for png in [&include_bytes!("../../assets/overlay.png")[..], &include_bytes!("../../assets/phone.png")[..], &include_bytes!("../../assets/dashboard.png")[..]] {
             let d = eframe::icon_data::from_png_bytes(png).expect("valid PNG");
             assert_eq!((d.width * 9) / 16, d.height);
         }

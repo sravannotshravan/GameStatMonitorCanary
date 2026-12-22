@@ -11,8 +11,22 @@ android {
         applicationId = 'io.github.sravannotshravan.gamestatmonitor.canary'
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = '0.1-experimental'
+        versionCode = 2
+        versionName = '0.2-experimental'
+    }
+
+    // The PC app's vendor logos, so there is only one copy of them.
+    sourceSets.main.assets.srcDirs = ['../../assets/logos']
+
+    buildTypes {
+        release {
+            // Leaves out everything the app doesn't use, which is most of the QR library.
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            // Test builds only: signed with this computer's debug key.
+            signingConfig = signingConfigs.debug
+        }
     }
 
     compileOptions {
@@ -21,4 +35,7 @@ android {
     }
 }
 
-// No dependencies: everything the app needs is in Android itself.
+dependencies {
+    // Reads the pairing QR code. Everything else is in Android itself.
+    implementation 'com.google.zxing:core:3.5.3'
+}

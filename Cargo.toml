@@ -19,6 +19,7 @@ canary = []
 
 eframe = { version = "0.38.1", default-features = false, features = ["accesskit", "default_fonts", "glow"] }
 nvml-wrapper = "0.13.0"
+qrcodegen = "1.8.0"
 sysinfo = "0.40.5"
 windows-sys = { version = "0.101.0", features = [
     "Win32_Foundation",
@@ -28,6 +29,7 @@ windows-sys = { version = "0.101.0", features = [
     "Win32_Graphics_Dwm",
     "Win32_System_Memory",
     "Win32_System_Threading",
+    "Win32_System_Diagnostics_Etw",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_Storage_FileSystem",
     "Win32_UI_Shell",

@@ -38,7 +38,16 @@ fn main() {
         autostart::set(s.watch);
         return;
     }
+    if args.iter().any(|a| a == "--phone") {
+        win::low_impact(false);
+        sources::FOR_PHONE.store(true, std::sync::atomic::Ordering::Relaxed);
+        ui::phone::serve();
+        return;
+    }
     let resume = args.iter().any(|a| a == "--resume");
+    if resume && settings::Settings::load().phone_on {
+        autostart::set_phone(true);
+    }
     if resume && !settings::Settings::load().watch {
         return;
     }
@@ -58,11 +67,14 @@ fn main() {
     let open = args.iter().position(|a| a == "--settings").map(|i| args.get(i + 1).cloned().unwrap_or_default());
     let s = settings::Settings::load();
     let second = win::target_monitor().is_some() || win::dev_any_screen();
-    let overlay = s.shown_view(second) == settings::View::Overlay;
+    let overlay = s.view.resolve(second) == settings::View::Overlay;
     // Opened by hand before setup, or with a dashboard that has no screen to go on.
     if pid.is_none() && open.is_none() && (!s.setup_done || (!overlay && !second)) {
         ui::setup::run();
         return;
+    }
+    if s.phone_on && pid.is_none() {
+        autostart::set_phone(true); // in case it was closed, or never registered
     }
     // Opened from the Start menu: make sure something is waiting for games. In overlay mode that
     // is the watcher even when it doesn't start with Windows; it then runs until sign-out.

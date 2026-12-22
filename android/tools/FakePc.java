@@ -50,6 +50,7 @@ public class FakePc {
         boolean ok = ("GSM1 " + HexFormat.of().formatHex(mac.doFinal(nonce.getBytes(StandardCharsets.UTF_8)))).equals(answer);
         send(out, ok ? "OK" : "NO code");
         System.out.println(ok ? "Phone paired" : "Wrong code");
+        if (ok) send(out, icon());
         for (int i = 0; ok; i++) {
             send(out, message(mode, i));
             Thread.sleep(250);
@@ -58,6 +59,17 @@ public class FakePc {
 
     static void send(OutputStream out, String line) throws IOException {
         out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** A plain orange circle. */
+    static String icon() {
+        int size = 96;
+        byte[] px = new byte[size * size * 4];
+        for (int i = 0; i < size * size; i++) {
+            double x = i % size - 47.5, y = i / size - 47.5;
+            if (x * x + y * y < 44 * 44) System.arraycopy(new byte[] {(byte) 255, (byte) 138, 61, (byte) 255}, 0, px, i * 4, 4);
+        }
+        return "{\"v\":1,\"icon\":{\"game\":\"Example Game\",\"size\":" + size + ",\"rgba\":\"" + java.util.Base64.getEncoder().encodeToString(px) + "\"}}";
     }
 
     static String message(String mode, int i) {
@@ -72,11 +84,11 @@ public class FakePc {
         return "{\"v\":1,\"time\":\"20:45\",\"game\":" + (game ? "{\"title\":\"Example Game\",\"seconds\":" + (i / 4 + 754) + "}" : "null") + ",\"readings\":{"
                 + (frames ? r("fps", fps, 0, "PresentMon") + r("low1", fps * 0.78, 0, "") + r("low01", fps * 0.61, 0, "") + r("frame_time", 1000 / fps, 0, "") + r("latency", 21 + 2 * wave, 0, "")
                         : none("fps", none) + none("low1", none) + none("low01", none) + none("frame_time", none) + none("latency", none))
-                + r("gpu_load", game ? 94 + 4 * wave : 6, 100, "In use: Example GPU")
+                + r("gpu_load", game ? 94 + 4 * wave : 6, 100, "In use: Example GPU").replace("\"note\"", "\"brand\":\"nvidia\",\"note\"")
                 + (mode.equals("blocked") ? none("gpu_temp", "No sensor for the Example GPU yet") + none("gpu_power", "No sensor for the Example GPU yet")
                         : r("gpu_temp", 68 + 3 * wave, 0, "Fan 52%") + r("gpu_power", 88 + 6 * wave, 115, "of 115 W limit"))
                 + r("vram", 6.1 + 0.1 * wave, 8, "of 8 GB")
-                + r("cpu_load", 41 + 12 * Math.sin(i / 5.0), 100, "Example CPU")
+                + r("cpu_load", 41 + 12 * Math.sin(i / 5.0), 100, "Example CPU").replace("\"note\"", "\"brand\":\"amd\",\"note\"")
                 + r("cpu_temp", 74 + 4 * wave, 0, "CPU sensor via LibreHardwareMonitor")
                 + r("ram", 17.4 + 0.2 * wave, 32, "of 32 GB").replaceAll(",$", "")
                 + "},\"frames\":[" + f + "]}";

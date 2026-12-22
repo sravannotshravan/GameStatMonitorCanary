@@ -15,7 +15,7 @@ powershell -ExecutionPolicy Bypass -File .\installer\build.ps1 -Canary   # test 
 
 Handy while developing:
 
-- `GameStatMonitor.exe --setup` opens the setup. Set `GSM_SETUP_STEP` to 0-6 to start on a given page.
+- `GameStatMonitor.exe --setup` opens the setup. Set `GSM_SETUP_STEP` to 0-8 to start on a given page.
 - `--settings overlay` opens the settings on a tab.
 - `--pid <pid>` shows the dashboard for one process. Set `GSM_DEV_ANY_SCREEN=1` if you have only one screen, or to run it beside an installed copy.
 - `GSM_PHONE_BIND=127.0.0.1` makes the phone sender listen on this PC only, so testing it needs no firewall rule.
@@ -50,8 +50,9 @@ To add an overlay stat: add it to `OvItem` in `settings.rs`, draw it in `overlay
 - **Never touch the game.** No injection, hooks, or reading or writing game memory. Open game processes with `PROCESS_QUERY_LIMITED_INFORMATION` only.
 - **Never work around anti-cheat.** If it blocks a reading, say so in the interface. Overlays stay off by default in games with kernel anti-cheat.
 - **Stay offline.** The only internet request is the update check in `src/update.rs`, made only when someone presses **Check for updates**. No telemetry, no automatic checks, and the watcher never goes online.
-- **Phone sending stays local and optional.** `src/phone.rs` is off by default, answers only paired phones on the same private network, and only sends stats. Never let a phone control the PC, and never add a cloud service. The watcher must not send.
+- **Phone sending stays local and optional.** `src/phone.rs` is off by default, answers only paired phones on the same private network, and only sends stats and the game's name and icon. Its own background process (`--phone`) does this and must stay idle until a phone connects. Never let a phone control the PC, and never add a cloud service. The watcher must not send.
 - **Keep the watcher tiny.** It checks every 2 seconds and takes no screenshots. If you change what it does, update `WATCHER_NOTE` in `ui/setup.rs` and the README, and measure it again.
+- **End PresentMon's trace.** A killed PresentMon leaves its trace session running, and that stops every other PresentMon on the PC from getting frames. `sources.rs` ends it by name.
 - **Show honest numbers.** Show `--` and a reason when a reading is missing. Never show another GPU's numbers or an estimate as if it were measured.
 - **Don't cost the game performance.** Slow work goes on a background thread (`win::background_thread`).
 - **Old settings files must still load.** Unknown or bad values fall back to defaults.

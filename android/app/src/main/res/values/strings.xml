@@ -2,7 +2,14 @@
 <resources>
     <string name="app_name">Game Stat Monitor Canary</string>
     <string name="pair_title">Connect to your PC</string>
-    <string name="pair_help">On your PC, open Game Stat Monitor, then Settings &gt; Phone. Turn on sending, then type in what it shows. Your phone must be on the same home network.</string>
+    <string name="pair_help">On your PC, open Game Stat Monitor, then Settings &gt; Phone. Turn on sending, then scan the code it shows. Your phone must be on the same home network.</string>
+    <string name="scan">Scan QR code</string>
+    <string name="scan_help">Point the camera at the QR code on your PC, in Settings &gt; Phone.</string>
+    <string name="or_type">Or type in what the PC shows:</string>
+    <string name="other_qr">That\'s a different QR code. Use the one in Settings &gt; Phone on your PC.</string>
+    <string name="no_camera_permission">The camera isn\'t allowed. Allow it in Android\'s app settings, or go back and type the code.</string>
+    <string name="no_camera">No camera found. Go back and type the code.</string>
+    <string name="camera_failed">The camera didn\'t start. Go back and try again, or type the code.</string>
     <string name="address">PC address</string>
     <string name="address_hint">192.168.1.20</string>
     <string name="code">Code</string>

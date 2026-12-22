@@ -42,7 +42,7 @@ pub fn run() {
         let set = Settings::load();
         // The overlay goes on the game's own screen; the dashboard needs a second one.
         let second = win::target_monitor().is_some();
-        let view = set.shown_view(second);
+        let view = set.view.resolve(second);
         if was_on && !set.watch && child.is_none() {
             return; // switched off in the settings; a game being shown is seen out first
         }
