@@ -1,158 +1,102 @@
-<p align="center"><img src="assets/icon.png" width="96" alt="Game Stat Monitor icon"></p>
+<p align="center"><img src="assets/canary.png" width="112" alt="Canary logo: a white bird on a yellow gauge"></p>
 
-<h1 align="center">Game Stat Monitor</h1>
+<h1 align="center">Game Stat Monitor Canary</h1>
 
 <p align="center">
-  Live game stats for Windows, on a second screen or as a slim overlay on your game.<br>
-  It opens by itself when a game starts and closes when you quit.<br>
-  Written in <a href="https://www.rust-lang.org/">Rust</a>.
+  The test version of <a href="https://github.com/sravannotshravan/GameStatMonitor">Game Stat Monitor</a>, where new features land first.<br>
+  Right now that's an <b>Android app</b> that turns your phone into the second screen.
 </p>
 
 <p align="center">
-  <a href="https://github.com/sravannotshravan/GameStatMonitor/actions/workflows/build.yml"><img src="https://github.com/sravannotshravan/GameStatMonitor/actions/workflows/build.yml/badge.svg" alt="Build status"></a>
+  <a href="https://github.com/sravannotshravan/GameStatMonitorCanary/actions/workflows/canary.yml"><img src="https://github.com/sravannotshravan/GameStatMonitorCanary/actions/workflows/canary.yml/badge.svg?branch=game-stat-monitor-canary" alt="Canary build status"></a>
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-2024_edition-b7410e?logo=rust" alt="Rust, 2024 edition"></a>
+  <img src="https://img.shields.io/badge/Android-8_or_newer-3ddc84?logo=android&logoColor=white" alt="Android 8 or newer">
 </p>
 
 <p align="center">
-  <a href="https://github.com/sravannotshravan/GameStatMonitor/releases">Download</a> ·
-  <a href="#getting-started">Getting started</a> ·
-  <a href="#games-with-anti-cheat">Anti-cheat</a> ·
-  <a href="#something-not-working">Help</a> ·
-  <a href="#roadmap">Roadmap</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a>
+  <a href="#try-it">Try it</a> ·
+  <a href="#stats-on-your-phone">Phone</a> ·
+  <a href="#good-to-know">Good to know</a> ·
+  <a href="#build-it-yourself">Build it</a> ·
+  <a href="https://github.com/sravannotshravan/GameStatMonitor/releases/latest">Get the stable version</a>
 </p>
 
-![The dashboard while Minecraft runs](docs/dashboard.png)
+![The phone dashboard: FPS, frame times, load, temperatures, power and memory](docs/phone.png)
 
-## Features
+<p align="center"><sub>The phone app. The numbers are examples.</sub></p>
 
-- **Second-screen dashboard:** FPS, 1% and 0.1% lows, every frame time, GPU and CPU load, temperatures, memory, power, latency and network.
-- **On-screen overlay:** one line or a panel, click-through. Tick the stats you want and drag them into order.
-- **Automatic view:** the dashboard when a second screen is connected, the overlay when it isn't.
-- **Shows the GPU in use:** on PCs with two graphics cards, the stats follow the one your game really runs on.
-- **Controller overlay:** Xbox or PlayStation buttons, drawn as you press them.
-- **Recording:** uses your graphics card's encoder (NVENC, AMF or Quick Sync). Overlays are added after the game closes.
-- **Benchmarks:** timed runs with average FPS, lows and stutters, saved as CSV.
-- **Arrange it your way:** drag panes to move them, drag a corner to resize, and add or remove panes.
-- **Step-by-step setup** on first run, with live previews.
+> [!WARNING]
+> Canary is unfinished and can break or change at any time. For everyday use, get the [stable version](https://github.com/sravannotshravan/GameStatMonitor/releases/latest).
 
-## Three ways to see your stats
+## What's different from stable
 
-| On-screen overlay | Automatic | Second-screen dashboard |
-| :---: | :---: | :---: |
-| ![A bar of stats on top of the game](docs/view-overlay.png) | ![Overlay and dashboard, split by a slanted line](docs/view-auto.png) | ![A desk with the dashboard on a second screen](docs/view-dashboard.png) |
-| A slim bar on your game. Works with one screen. | The dashboard with a second screen, the overlay without. | Full screen, away from your game. |
+| | Stable | Canary |
+| --- | :---: | :---: |
+| Dashboard, overlay, recording and benchmarks | ✓ | ✓ |
+| Live stats on an Android phone or tablet | | ✓ |
+| Pairing by QR code | | ✓ |
+| Setup that asks whether you use a phone | | ✓ |
+| Checks for updates | When you press the button | No, install new builds yourself |
 
-You choose in the setup, and can change it any time:
+Canary also has the fixes from stable 0.1.3. The [stable README](https://github.com/sravannotshravan/GameStatMonitor#readme) covers everything they share, including [requirements](https://github.com/sravannotshravan/GameStatMonitor#requirements) and [games with anti-cheat](https://github.com/sravannotshravan/GameStatMonitor#games-with-anti-cheat).
 
-![The first setup page: overlay, automatic or dashboard](docs/setup.png)
+Canary installs **beside** your stable copy, with its own yellow logo, folder and settings:
 
-Press **Layout** on the dashboard to arrange it:
+![The Canary dashboard on a PC, measuring a test animation](docs/canary-dashboard.png)
 
-![Editing the layout, with the menu for adding panes open](docs/layout.png)
+<p align="center"><sub>The PC dashboard, measuring a test animation. Canary says "Canary build" at the top right.</sub></p>
 
-The GPU tile shows which card is working, here an RTX 4060 and then a Radeon 890M in the same laptop:
+## Try it
 
-![GPU load tiles for an NVIDIA and an AMD card](docs/gpu-in-use.png)
+**You need** Windows 10 or 11 and, for the phone part, Android 8 or newer on the same home Wi-Fi.
 
-## Requirements
+1. Open the [latest builds](https://github.com/sravannotshravan/GameStatMonitorCanary/actions/workflows/canary.yml) and choose the top one with a green tick. You need to be signed in to GitHub to download.
+2. Under **Artifacts**, download **GameStatMonitor-Canary-Setup** for the PC and **GameStatMonitor-Canary-Android** for the phone, then unzip them.
+3. Run the installer on the PC. It isn't code-signed, so Windows SmartScreen may warn about it, and Smart App Control may block it.
 
-- Windows 10 or 11. Developed and tested on Windows 11 with an NVIDIA GPU. NVIDIA cards show every GPU stat. On AMD and Intel GPUs you get the game's load and memory use; temperature, power and clock aren't supported yet.
-- **For FPS:** [PresentMon](https://github.com/GameTechDev/PresentMon). The app finds the copy installed by AMD Software, Intel PresentMon or NVIDIA FrameView. Otherwise, put the console version next to `GameStatMonitor.exe` and name it `PresentMon.exe`. If Windows refuses access, add your account to the "Performance Log Users" group and sign in again.
-- **For recording:** [FFmpeg](https://ffmpeg.org/) (`winget install Gyan.FFmpeg`).
-- **For the real CPU temperature (optional):** [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) or MSI Afterburner, running in the background.
+   <img src="docs/canary-installer.png" width="480" alt="The Canary installer's first page">
 
-## Getting started
+4. The setup opens by itself. Choose **Phone + PC** to pair a phone, or **This PC only**.
 
-1. Download `GameStatMonitor-Setup-<version>.exe` from the [Releases page](https://github.com/sravannotshravan/GameStatMonitor/releases) and run it. It doesn't need admin rights. If there's no release yet, [build it yourself](#build-it-yourself).
-2. The installer isn't code-signed, so Windows SmartScreen may warn about an unknown publisher.
-3. Follow the installer. When it finishes, the setup opens by itself.
+   ![The first setup page: this PC only, or phone and PC](docs/canary-setup.png)
 
-   <img src="docs/installer.png" width="480" alt="The installer's first page">
+5. Copy the APK to your phone and open it. Android asks you to allow installing from that app.
+6. In the phone app, press **Scan QR code** and point it at the code on the PC.
 
-4. Answer the setup questions: overlay, dashboard or automatic, and whether to keep the background watcher running.
-5. Start a game. If you turned the watcher off, open Game Stat Monitor from the Start menu first.
+To remove it, uninstall **Game Stat Monitor Canary** in Windows Settings. Your stable copy stays.
 
-To remove the app, go to **Settings > Apps > Installed apps**. Uninstalling asks whether to delete your settings and benchmark results too.
+## Stats on your phone
 
-Your settings and benchmark results stay in the app's folder, `%LOCALAPPDATA%\Programs\Game Stat Monitor`. The app never sends them anywhere. The only stats that leave your PC are the live ones and the game's name and icon, if you turn on the experimental [phone sender](android/README.md), and those stay on your home network.
+- **FPS** with 1% and 0.1% lows, and a graph of every frame time.
+- **Graphics card and processor:** load, temperature, power and memory.
+- **Connects by itself** after the first pairing, and keeps the screen on.
+- **No window needed on the PC.** A small background process sends the stats, and rests until a phone connects.
 
-## Updates
+Sending is off until you turn it on. Only the stats and the game's name and icon are sent, straight to paired phones on your home network and never over the internet. **They aren't encrypted**, so use this only on a network you trust. The phone can't control your PC.
 
-Press **Check for updates** at the top right of the dashboard. If there's a newer version, the button changes to **Get** and its number. Press it again to open the download page, then run the new installer over your current copy. Your settings and layout are kept.
+Not connecting? See the [phone guide](android/README.md#not-connecting).
 
-This is the only time the app goes on the internet. It asks GitHub for the latest version number, and only when you press the button. Like any website you visit, GitHub sees your IP address.
+## Good to know
 
-## The background watcher
+- **Two watchers:** if the watcher is on in both stable and Canary, both open when a game starts. Turn one off.
+- **Updating the phone app:** each GitHub build is signed with a new temporary key. Uninstall the old app first, then pair again.
+- **Little tested so far:** Android tablets, older Android versions, and AMD and Intel graphics cards.
 
-If you leave it on, a small watcher starts with Windows and opens your stats when a game starts. It checks every 2 seconds whether the window in front is a game.
-
-- It takes no screenshots and works completely offline.
-- It never changes your games or reads their memory. It does look at a game's program file to recognise it.
-- It used about 20 MB of memory and at most 0.1% of one processor core when measured on the author's PC.
-
-You can turn it off in the setup, or in Settings on the General tab. Then open the app yourself before you play. In overlay mode, opening the app starts the watcher until you sign out.
-
-## Default shortcuts
-
-| Keys | Action |
-| --- | --- |
-| Ctrl+Shift+F9 | Show or hide the stats overlay |
-| Ctrl+Shift+F10 | Show or hide the controller |
-| Ctrl+Shift+F11 | Start or stop a benchmark |
-| Ctrl+Shift+F12 | Start or stop recording |
-
-## Games with anti-cheat
-
-The app doesn't inject into games, hook them or read their memory. Its overlays stay hidden by default in games with kernel anti-cheat.
-
-Some anti-cheat software also blocks FPS capture while the game runs. EA Javelin in Apex Legends does this, and the dashboard then says "FPS capture blocked". The other stats keep working.
-
-For FPS in those games, we recommend [MSI Afterburner](https://www.msi.com/Landing/afterburner/graphics-cards) with RivaTuner Statistics Server (RTSS):
-
-1. Install Afterburner and tick RTSS in its installer. Use RTSS 7.3.6 or newer: [MSI says](https://us.msi.com/blog/battlefield-6-beta-msi-afterburner-how-to-setup-guide) EA's anti-cheat blocks 7.3.5 and older.
-2. Start RTSS before the game.
-3. This app reads FPS from RTSS automatically.
-
-This doesn't get around anti-cheat. RTSS loads into the game, and each anti-cheat decides whether to allow it. Check your game's rules first, and close RTSS if the game complains. FPS through RTSS 7.3.7 worked in Apex Legends (EA Javelin) on the author's PC. Other games, including those with Ricochet, haven't been tested.
-
-## Something not working?
-
-| What you see | What to do |
-| --- | --- |
-| No FPS | Install PresentMon and check the "Performance Log Users" group (see [Requirements](#requirements)) |
-| "FPS capture blocked" | The game's anti-cheat is blocking it (see [Games with anti-cheat](#games-with-anti-cheat)) |
-| CPU temperature says "Chassis zone" | Start LibreHardwareMonitor or MSI Afterburner. Windows alone doesn't give the CPU's own temperature |
-| The overlay doesn't appear | Use borderless or windowed mode, press Ctrl+Shift+F9, and check that the game doesn't use kernel anti-cheat |
-| The dashboard doesn't open | It needs a second screen. Choose the automatic view to get the overlay when there isn't one |
-
-Still stuck? [Open an issue](https://github.com/sravannotshravan/GameStatMonitor/issues) with your Windows version, GPU, game and number of screens.
-
-## Roadmap
-
-- **Phone app.** Use your phone or tablet as the second screen, with live stats sent from your PC over your home Wi-Fi. An early version is in [`android/`](android/README.md). It's experimental, not released yet and off by default, so nothing is sent unless you turn it on.
-- **macOS version.** The interface, settings and benchmarks should carry over. Sensors, game detection, overlays and recording need Mac versions. FPS is the open question, because macOS has no direct match for PresentMon. It also needs testing on a real Mac, so help is welcome.
-- Temperature, power and clock for AMD and Intel GPUs.
-- Test more anti-cheat games with RTSS. Apex Legends works so far.
+Found a problem? [Open an issue](https://github.com/sravannotshravan/GameStatMonitorCanary/issues) with your phone model, Windows version, graphics card and game.
 
 ## Build it yourself
 
-The app is written in Rust, with [egui](https://github.com/emilk/egui) for the interface. It builds to a single exe.
-
-You need [Rust](https://rustup.rs/) with the Visual Studio C++ build tools, and [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the installer.
+You need [Rust](https://rustup.rs/) with the Visual Studio C++ build tools, and [Inno Setup 6](https://jrsoftware.org/isinfo.php). The phone app needs the Android SDK (platform 36) and JDK 17 or newer.
 
 ```powershell
-cargo test --release
-powershell -ExecutionPolicy Bypass -File .\installer\build.ps1
+cargo test --release --features canary
+powershell -ExecutionPolicy Bypass -File .\installer\build.ps1 -Canary
+cd android; .\gradlew.bat :app:assembleRelease
 ```
 
-The installer lands in `target\installer`. To publish a version, set it in `Cargo.toml`, add its notes to [CHANGELOG.md](CHANGELOG.md) and push a tag such as `v0.1.1`. GitHub then builds the installer and publishes the release.
+The installer lands in `target\installer`, and the APK in `android\app\build\outputs\apk\release`.
 
-To run without the installer, copy `target\release\GameStatMonitor.exe` into a folder named `app` and run `install.ps1`. `uninstall.ps1` undoes that.
-
-Set `GSM_SETUP_STEP` to 0-8 to open the setup on a given page (`GameStatMonitor.exe --setup`).
-
-Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md). The phone app's design is described in [`android/README.md`](android/README.md).
 
 This project was written with help from Claude (Anthropic).
 

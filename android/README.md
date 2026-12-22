@@ -1,3 +1,5 @@
+<img src="../assets/canary.png" width="72" alt="Canary logo">
+
 # Game Stat Monitor for Android (experimental)
 
 Use an Android phone or tablet as the second screen: live stats from your PC, over your own Wi-Fi.
@@ -12,8 +14,8 @@ The numbers in the picture are examples.
 
 You need Android 8 or newer, and the phone and PC on the same home network.
 
-1. On the PC, build and run the Canary installer: `powershell -ExecutionPolicy Bypass -File .\installer\build.ps1 -Canary`. It lands in `target\installer`.
-2. Copy `android/app/build/outputs/apk/release/app-release.apk` to the phone and open it. Android asks you to allow installing from that app.
+1. [Download both files](../README.md#try-it), or build them yourself. Run the Canary installer on the PC.
+2. Copy the APK to the phone and open it. Android asks you to allow installing from that app.
 3. In the setup on the PC, choose **Phone + PC**. If you've done the setup before, use **Settings > Phone** instead. If Windows asks about network access, allow **private networks** only.
 4. In the phone app, press **Scan QR code** and point it at the code on the PC. You can also type in the address and code.
 
