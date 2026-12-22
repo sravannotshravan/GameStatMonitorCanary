@@ -15,6 +15,7 @@ use crate::sources::{self, GpuSample, PresentMon};
 use crate::win;
 
 mod arrange;
+mod phone;
 pub mod setup;
 mod studio;
 
@@ -134,6 +135,12 @@ pub struct App {
     close_now: bool,
     studio: studio::Studio,
     updates: crate::update::Updates,
+    /// Sends the stats to paired phones; `None` while that is off.
+    phone: Option<crate::phone::Sender>,
+    /// When the frames last sent to phones were read.
+    phone_frames_at: Instant,
+    /// This PC's address for the settings page, and when it was looked up.
+    phone_address: (Instant, Option<String>),
 }
 
 impl App {
@@ -187,6 +194,9 @@ impl App {
             close_now: false,
             studio: studio::Studio::new(ctx, surface != Surface::Settings),
             updates: Default::default(),
+            phone: None,
+            phone_frames_at: Instant::now(),
+            phone_address: (Instant::now() - Duration::from_secs(60), None),
         }
     }
 
@@ -457,6 +467,7 @@ impl eframe::App for App {
             }
             self.sample(rtss.as_deref());
             self.bench_sample();
+            self.phone_tick();
         }
         ctx.request_repaint_after(Duration::from_millis(if self.arrange.on || self.studio.busy() { 16 } else { 250 }));
 

@@ -10,6 +10,7 @@ mod gpus;
 mod hotkeys;
 mod layout;
 mod overlay;
+mod phone;
 mod recorder;
 mod settings;
 mod sources;
@@ -54,7 +55,7 @@ fn main() {
     let open = args.iter().position(|a| a == "--settings").map(|i| args.get(i + 1).cloned().unwrap_or_default());
     let s = settings::Settings::load();
     let second = win::target_monitor().is_some() || win::dev_any_screen();
-    let overlay = s.view.resolve(second) == settings::View::Overlay;
+    let overlay = s.shown_view(second) == settings::View::Overlay;
     // Opened by hand before setup, or with a dashboard that has no screen to go on.
     if pid.is_none() && open.is_none() && (!s.setup_done || (!overlay && !second)) {
         ui::setup::run();

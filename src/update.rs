@@ -1,4 +1,5 @@
-//! "Check for updates": the app's only internet request, made only when the button is pressed.
+//! "Check for updates": the app's only internet request (`phone.rs` stays on the
+//! local network), made only when the button is pressed.
 //! GitHub redirects `/releases/latest` to the newest release's page, so the version is read from
 //! that address. Nothing is downloaded and nothing about the PC is sent.
 

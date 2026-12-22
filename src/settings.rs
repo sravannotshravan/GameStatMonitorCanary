@@ -3,6 +3,8 @@
 
 use std::path::PathBuf;
 
+use crate::phone;
+
 /// Where an overlay sits on the game's screen.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Anchor {
@@ -287,6 +289,12 @@ pub struct Settings {
     // Dashboard
     /// "auto" (first non-primary screen) or a screen index from `win::monitors()`.
     pub dash_screen: String,
+    // Phone (experimental)
+    /// Send stats to paired phones on the local network.
+    pub phone_on: bool,
+    /// The pairing code; empty until sending is first turned on.
+    pub phone_code: String,
+    pub phone_port: u16,
 }
 
 impl Default for Settings {
@@ -333,6 +341,9 @@ impl Default for Settings {
             rec_stats: true,
             rec_pad: true,
             dash_screen: "auto".into(),
+            phone_on: false,
+            phone_code: String::new(),
+            phone_port: phone::DEFAULT_PORT,
         }
     }
 }
@@ -417,6 +428,9 @@ impl Settings {
                 "record.stats_overlay" => s.rec_stats = b(v),
                 "record.controller_overlay" => s.rec_pad = b(v),
                 "dashboard.screen" => s.dash_screen = v.to_string(),
+                "phone.enabled" => s.phone_on = b(v),
+                "phone.code" => s.phone_code = phone::clean_code(v).unwrap_or_default(),
+                "phone.port" => s.phone_port = v.parse().ok().filter(|p| *p >= 1024).unwrap_or(phone::DEFAULT_PORT),
                 _ => {}
             }
         }
@@ -474,6 +488,9 @@ impl Settings {
         kv("record.stats_overlay", b(self.rec_stats).into());
         kv("record.controller_overlay", b(self.rec_pad).into());
         kv("dashboard.screen", self.dash_screen.clone());
+        kv("phone.enabled", b(self.phone_on).into());
+        kv("phone.code", self.phone_code.clone());
+        kv("phone.port", self.phone_port.to_string());
         t
     }
 
@@ -489,6 +506,15 @@ impl Settings {
     /// When the settings file last changed, to pick up edits made by another window.
     pub fn modified() -> Option<std::time::SystemTime> {
         std::fs::metadata(path()).and_then(|m| m.modified()).ok()
+    }
+
+    /// The view that can show right now: never `Auto`. A dashboard without its second screen
+    /// still runs when a phone is the second screen, with no window of its own.
+    pub fn shown_view(&self, second_screen: bool) -> View {
+        match self.view.resolve(second_screen) {
+            View::Dashboard if !second_screen && self.phone_on => View::Overlay,
+            v => v,
+        }
     }
 
     /// Apply the setup window's choice.
@@ -595,6 +621,18 @@ mod tests {
         assert!(back.view == View::Auto && back.ov_enabled);
         back.choose(View::Dashboard);
         assert!(!back.ov_enabled);
+    }
+
+    #[test]
+    fn phone_is_off_until_turned_on() {
+        let old = Settings::parse("view = dashboard\nsetup_done = 1\n"); // a file from before
+        assert!(!old.phone_on && old.phone_code.is_empty() && old.phone_port == phone::DEFAULT_PORT);
+        assert_eq!((old.shown_view(true), old.shown_view(false)), (View::Dashboard, View::Dashboard));
+        let s = Settings { phone_on: true, phone_code: "ABCD2345".into(), phone_port: 5000, ..old };
+        assert_eq!(Settings::parse(&s.to_text()), s);
+        assert_eq!((s.shown_view(true), s.shown_view(false)), (View::Dashboard, View::Overlay));
+        let bad = Settings::parse("phone.enabled = 1\nphone.code = 1234\nphone.port = 80\n");
+        assert!(bad.phone_code.is_empty() && bad.phone_port == phone::DEFAULT_PORT);
     }
 
     #[test]

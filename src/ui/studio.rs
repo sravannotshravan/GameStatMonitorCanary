@@ -37,16 +37,18 @@ enum Tab {
     Recording,
     Benchmark,
     Hotkeys,
+    Phone,
     General,
 }
 
-const TABS: [(Tab, &str); 7] = [
+const TABS: [(Tab, &str); 8] = [
     (Tab::Overlay, "Overlay"),
     (Tab::Look, "Look"),
     (Tab::Controller, "Controller"),
     (Tab::Recording, "Recording"),
     (Tab::Benchmark, "Benchmark"),
     (Tab::Hotkeys, "Hotkeys"),
+    (Tab::Phone, "Phone"),
     (Tab::General, "General"),
 ];
 
@@ -733,6 +735,7 @@ impl App {
                     Tab::Recording => self.tab_recording(ui),
                     Tab::Benchmark => self.tab_benchmark(ui),
                     Tab::Hotkeys => self.tab_hotkeys(ui),
+                    Tab::Phone => self.tab_phone(ui),
                     Tab::General => self.tab_general(ui),
                 });
             });
