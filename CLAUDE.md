@@ -18,6 +18,7 @@ Handy while developing:
 - `GameStatMonitor.exe --setup` opens the setup. Set `GSM_SETUP_STEP` to 0-8 to start on a given page.
 - `--settings overlay` opens the settings on a tab.
 - `--pid <pid>` shows the dashboard for one process. Set `GSM_DEV_ANY_SCREEN=1` if you have only one screen, or to run it beside an installed copy.
+- `GSM_DEV_BATTERY=64,0,-38` shows a battery state: percent, 1 on AC, and watts into the battery (negative: out). `none` shows a PC without a battery.
 - `GSM_PHONE_BIND=127.0.0.1` makes the phone sender listen on this PC only, so testing it needs no firewall rule.
 - Settings are stored next to the exe. Copy the exe to an empty folder to test without touching your own.
 - Only one watcher, one stats window and one setup window can run at a time. If yours exits at once, another copy is open.

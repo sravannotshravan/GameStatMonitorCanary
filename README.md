@@ -36,6 +36,7 @@
 | Live stats on an Android phone or tablet | | ✓ |
 | Pairing by QR code | | ✓ |
 | Setup that asks whether you use a phone | | ✓ |
+| Laptop battery level, charging and watts on the dashboard | | ✓ |
 | Checks for updates | When you press the button | No, install new builds yourself |
 
 Canary also has the fixes from stable 0.1.3. The [stable README](https://github.com/sravannotshravan/GameStatMonitor#readme) covers everything they share, including [requirements](https://github.com/sravannotshravan/GameStatMonitor#requirements) and [games with anti-cheat](https://github.com/sravannotshravan/GameStatMonitor#games-with-anti-cheat).

@@ -624,20 +624,35 @@ unsafe fn icon_to_rgba(hicon: HICON) -> Option<(usize, usize, Vec<u8>)> {
     }
 }
 
-pub struct Power {
+/// A laptop's battery. `None` from `battery()` means a PC without one.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Battery {
+    pub percent: u8,
     pub on_ac: bool,
-    pub battery: Option<u8>,
+    /// Watts into the battery, or out of it when negative. `None` when it isn't reported.
+    pub watts: Option<f32>,
 }
 
-pub fn power() -> Power {
-    unsafe {
-        let mut s: SYSTEM_POWER_STATUS = std::mem::zeroed();
-        GetSystemPowerStatus(&mut s);
-        Power {
-            on_ac: s.ACLineStatus == 1,
-            battery: (s.BatteryLifePercent != 255).then_some(s.BatteryLifePercent),
-        }
+pub fn battery() -> Option<Battery> {
+    // `GSM_DEV_BATTERY=percent,ac,watts` (such as `64,0,-38`) shows a state this PC isn't in.
+    if let Ok(v) = std::env::var("GSM_DEV_BATTERY") {
+        let v: Vec<f32> = v.split(',').filter_map(|n| n.parse().ok()).collect();
+        return (v.len() >= 2).then(|| Battery { percent: v[0] as u8, on_ac: v[1] > 0.0, watts: v.get(2).copied() });
     }
+    unsafe {
+        let mut b: SYSTEM_BATTERY_STATE = std::mem::zeroed();
+        let ok = CallNtPowerInformation(SystemBatteryState, std::ptr::null(), 0, (&raw mut b).cast(), size_of_val(&b) as u32) == 0;
+        let mut s: SYSTEM_POWER_STATUS = std::mem::zeroed();
+        if GetSystemPowerStatus(&mut s) == 0 || !ok || b.BatteryPresent == 0 || s.BatteryLifePercent > 100 {
+            return None;
+        }
+        Some(Battery { percent: s.BatteryLifePercent, on_ac: s.ACLineStatus == 1, watts: battery_watts(b.Rate) })
+    }
+}
+
+/// Windows gives milliwatts as a signed number, and one special value for "unknown".
+fn battery_watts(rate: u32) -> Option<f32> {
+    (rate != 0x8000_0000).then_some(rate as i32 as f32 / 1000.0)
 }
 
 /// A live DWM thumbnail of another window drawn inside ours. Costs the game nothing extra:
@@ -841,5 +856,17 @@ pub fn tie_child_to_us(child: &std::process::Child) {
         unsafe {
             AssignProcessToJobObject(job as HANDLE, child.as_raw_handle() as HANDLE);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn battery_watts_have_a_direction() {
+        assert_eq!(battery_watts(45_000), Some(45.0));
+        assert_eq!(battery_watts(-38_000i32 as u32), Some(-38.0));
+        assert_eq!(battery_watts(0x8000_0000), None);
     }
 }

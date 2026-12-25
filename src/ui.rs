@@ -137,6 +137,7 @@ pub struct App {
     close_now: bool,
     studio: studio::Studio,
     updates: crate::update::Updates,
+    battery: Option<win::Battery>,
     /// When the frames last sent to phones were read.
     phone_frames_at: Instant,
     /// This PC's address for the settings page, and when it was looked up.
@@ -194,6 +195,7 @@ impl App {
             close_now: false,
             studio: studio::Studio::new(ctx, matches!(surface, Surface::Dashboard | Surface::Overlay)),
             updates: Default::default(),
+            battery: None,
             phone_frames_at: Instant::now(),
             phone_address: (Instant::now() - Duration::from_secs(60), None),
         }
@@ -292,6 +294,9 @@ impl App {
     }
 
     fn sample(&mut self, rtss: Option<&[sources::RtssApp]>) {
+        if self.surface == Surface::Dashboard {
+            self.battery = win::battery();
+        }
         self.rtss_on = rtss.is_some();
         let ab = sources::read_afterburner();
         self.ab_on = ab.is_some();
@@ -833,6 +838,56 @@ fn button(ui: &egui::Ui, p: &egui::Painter, r: Rect, id: &str, label: &str, acti
     resp.clicked()
 }
 
+/// What the battery is doing, in words, and whether that needs attention.
+fn battery_note(b: &win::Battery) -> (String, bool) {
+    // Below half a watt it is resting; the reading wavers around zero.
+    let watts = b.watts.filter(|w| w.abs() >= 0.5);
+    match (b.on_ac, watts) {
+        (true, Some(w)) if w > 0.0 => (format!("On AC · charging at {w:.0} W"), false),
+        // The charger can't keep up, which games on a laptop can cause.
+        (true, Some(w)) => (format!("On AC, but draining at {:.0} W", -w), true),
+        (true, None) if b.watts.is_none() => ("On AC".into(), false),
+        (true, None) if b.percent >= 99 => ("On AC · full".into(), false),
+        (true, None) => ("On AC · not charging".into(), false),
+        (false, Some(w)) if w < 0.0 => (format!("On battery · using {:.0} W", -w), true),
+        (false, _) => ("On battery".into(), true),
+    }
+}
+
+/// Battery icon, percentage and note, ending at `right`. Returns the left edge.
+fn draw_battery(p: &egui::Painter, right: Pos2, b: &win::Battery, u: f32) -> f32 {
+    let amber = Color32::from_rgb(250, 176, 5);
+    let (note, warn) = battery_note(b);
+    let level = match b.percent {
+        0..=15 => Color32::from_rgb(248, 81, 73),
+        16..=35 => amber,
+        _ => GOOD,
+    };
+    let nr = text(p, right, Align2::RIGHT_CENTER, note, u * 1.6, if warn { amber } else { DIM });
+    let pr = text(p, pos2(nr.left() - u * 1.1, right.y), Align2::RIGHT_CENTER, format!("{}%", b.percent), u * 2.5, TEXT);
+
+    let tip = u * 0.45;
+    let body = Rect::from_min_size(pos2(pr.left() - u * 0.9 - tip - u * 5.2, right.y - u * 1.3), vec2(u * 5.2, u * 2.6));
+    p.rect_stroke(body, CornerRadius::same((u * 0.6) as u8), Stroke::new((u * 0.2).max(1.0), DIM), StrokeKind::Inside);
+    p.rect_filled(Rect::from_min_size(pos2(body.right(), right.y - u * 0.55), vec2(tip, u * 1.1)), CornerRadius::same((u * 0.2) as u8), DIM);
+    let mut fill = body.shrink(u * 0.42);
+    fill.set_width(fill.width() * (b.percent as f32 / 100.0).clamp(0.04, 1.0));
+    p.rect_filled(fill, CornerRadius::same((u * 0.25) as u8), level);
+    if b.on_ac && b.watts.is_some_and(|w| w >= 0.5) {
+        // Dark behind white, so it shows on the filled and the empty part.
+        bolt(p, body.center(), u * 2.6, PANEL);
+        bolt(p, body.center(), u * 1.8, Color32::WHITE);
+    }
+    body.left()
+}
+
+fn bolt(p: &egui::Painter, c: Pos2, h: f32, color: Color32) {
+    let at = |x: f32, y: f32| c + vec2(x, y) * h;
+    // Two halves, because the painter only fills convex shapes.
+    p.add(Shape::convex_polygon(vec![at(0.12, -0.5), at(0.06, 0.08), at(-0.32, 0.08)], color, Stroke::NONE));
+    p.add(Shape::convex_polygon(vec![at(-0.12, 0.5), at(-0.06, -0.08), at(0.32, -0.08)], color, Stroke::NONE));
+}
+
 impl App {
     fn draw_header(&mut self, ui: &mut egui::Ui, p: &egui::Painter, r: Rect, u: f32) {
         panel(p, r, u);
@@ -888,21 +943,17 @@ impl App {
         let clock = mono(p, pos2(bench.left() - u * 2.0, mid), Align2::RIGHT_CENTER, local_time(), u * 3.6, TEXT);
 
         let sx = clock.left() - u * 2.0;
-        let pw = win::power();
-        let ptxt = match (pw.on_ac, pw.battery) {
-            (true, Some(b)) => format!("Plugged in · {b}%"),
-            (false, Some(b)) => format!("On battery · {b}%"),
-            (true, None) => "Plugged in".into(),
-            (false, None) => "On battery".into(),
+        // The battery sits above the sources; on a PC without one they have the space to themselves.
+        let (sources_y, mut leftmost) = match &self.battery {
+            Some(b) => (mid + u * 1.9, draw_battery(p, pos2(sx, mid - u * 1.3), b, u)),
+            None => (mid, sx),
         };
-        let pr = text(p, pos2(sx, mid - u * 1.3), Align2::RIGHT_CENTER, ptxt, u * 1.5, if pw.on_ac { DIM } else { Color32::from_rgb(250, 176, 5) });
         let pm_on = self.game.as_ref().is_some_and(|g| g.pm.state.lock().unwrap().running);
         let gpu_on = self.gpu.lock().unwrap().ok;
         let mut x = sx;
-        let mut leftmost = pr.left();
         let lhm_on = self.lhm.lock().unwrap().running;
         for (name, on) in [("LHM", lhm_on), ("Afterburner", self.ab_on), ("RTSS", self.rtss_on), ("PresentMon", pm_on), ("NVML", gpu_on)] {
-            let tr = text(p, pos2(x, mid + u * 1.3), Align2::RIGHT_CENTER, name, u * 1.4, if on { DIM } else { FAINT });
+            let tr = text(p, pos2(x, sources_y), Align2::RIGHT_CENTER, name, u * 1.4, if on { DIM } else { FAINT });
             p.circle_filled(pos2(tr.left() - u * 0.7, tr.center().y), u * 0.35, if on { GOOD } else { FAINT });
             x = tr.left() - u * 2.2;
             leftmost = leftmost.min(tr.left() - u * 1.2);
@@ -1470,6 +1521,19 @@ mod tests {
 
     fn split(m: f32, tagged: bool) -> sources::FgSplit {
         sources::FgSplit { base: 54.0, generated: 54.0 * (m - 1.0), multiplier: m, tagged, base_gpu_ms: None }
+    }
+
+    #[test]
+    fn says_what_the_battery_is_doing() {
+        let note = |percent, on_ac, watts| battery_note(&win::Battery { percent, on_ac, watts }).0;
+        assert_eq!(note(64, true, Some(45.2)), "On AC · charging at 45 W");
+        assert_eq!(note(80, true, Some(-12.0)), "On AC, but draining at 12 W");
+        assert_eq!(note(87, true, Some(0.0)), "On AC · not charging");
+        assert_eq!(note(100, true, Some(0.2)), "On AC · full");
+        assert_eq!(note(50, false, Some(-38.4)), "On battery · using 38 W");
+        // Unknown watts are left out, not shown as zero.
+        assert_eq!(note(50, false, None), "On battery");
+        assert_eq!(note(50, true, None), "On AC");
     }
 
     #[test]
