@@ -19,7 +19,10 @@ mod settings;
 mod sources;
 mod telemetry;
 mod ui;
+#[cfg(not(feature = "canary"))]
 mod update;
+#[cfg(feature = "canary")]
+mod builds;
 mod vrender;
 mod watcher;
 mod win;

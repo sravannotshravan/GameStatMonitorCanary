@@ -771,7 +771,7 @@ fn parse_lhm_page(json: &str) -> LhmTemps {
 }
 
 /// Every `"key": "value"` pair in the order it appears.
-fn json_text_fields(json: &str) -> Vec<(String, String)> {
+pub fn json_text_fields(json: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let mut key: Option<String> = None;
     let mut after_colon = false;

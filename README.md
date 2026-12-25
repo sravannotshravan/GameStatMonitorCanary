@@ -37,7 +37,7 @@
 | Pairing by QR code | | ✓ |
 | Setup that asks whether you use a phone | | ✓ |
 | Laptop battery level, charging and watts on the dashboard | | ✓ |
-| Checks for updates | When you press the button | No, install new builds yourself |
+| Updates | The button opens the download page | The button installs the new build |
 
 Canary also has the fixes from stable 0.1.3. The [stable README](https://github.com/sravannotshravan/GameStatMonitor#readme) covers everything they share, including [requirements](https://github.com/sravannotshravan/GameStatMonitor#requirements) and [games with anti-cheat](https://github.com/sravannotshravan/GameStatMonitor#games-with-anti-cheat).
 
@@ -45,14 +45,14 @@ Canary installs **beside** your stable copy, with its own yellow logo, folder an
 
 ![The Canary dashboard on a PC, measuring a test animation](docs/canary-dashboard.png)
 
-<p align="center"><sub>The PC dashboard, measuring a test animation. Canary says "Canary build" at the top right.</sub></p>
+<p align="center"><sub>The PC dashboard, measuring a test animation.</sub></p>
 
 ## Try it
 
 **You need** Windows 10 or 11 and, for the phone part, Android 8 or newer on the same home Wi-Fi.
 
-1. Open the [latest builds](https://github.com/sravannotshravan/GameStatMonitorCanary/actions/workflows/canary.yml) and choose the top one with a green tick. You need to be signed in to GitHub to download.
-2. Under **Artifacts**, download **GameStatMonitor-Canary-Setup** for the PC and **GameStatMonitor-Canary-Android** for the phone, then unzip them.
+1. Open the [builds](https://github.com/sravannotshravan/GameStatMonitorCanary/releases) and choose the top one.
+2. Under **Assets**, download `GameStatMonitor-Canary-Setup.exe` for the PC and `GameStatMonitor-Canary.apk` for the phone.
 3. Run the installer on the PC. It isn't code-signed, so Windows SmartScreen may warn about it, and Smart App Control may block it.
 
    <img src="docs/canary-installer.png" width="480" alt="The Canary installer's first page">
@@ -65,6 +65,12 @@ Canary installs **beside** your stable copy, with its own yellow logo, folder an
 6. In the phone app, press **Scan QR code** and point it at the code on the PC.
 
 To remove it, uninstall **Game Stat Monitor Canary** in Windows Settings. Your stable copy stays.
+
+## Updating
+
+Press **Check for updates** at the top right of the dashboard. If there's a newer build, press **Install build** and its number. Canary downloads it from this repo, checks that it arrived intact, installs it and opens again. Your settings and paired phones are kept.
+
+It never checks or installs by itself. The phone app is updated by hand.
 
 ## Stats on your phone
 

@@ -136,7 +136,10 @@ pub struct App {
     arrange: arrange::Editor,
     close_now: bool,
     studio: studio::Studio,
+    #[cfg(not(feature = "canary"))]
     updates: crate::update::Updates,
+    #[cfg(feature = "canary")]
+    updates: crate::builds::Builds,
     battery: Option<win::Battery>,
     /// When the frames last sent to phones were read.
     phone_frames_at: Instant,
@@ -907,14 +910,16 @@ impl App {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
         let upd = Rect::from_min_max(pos2(close.left() - u - u * 14.5, mid - bh * 0.5), pos2(close.left() - u, mid + bh * 0.5));
-        if crate::channel::CANARY {
-            // Releases are the other build, so there is nothing to check for.
-            text(p, upd.center(), Align2::CENTER_CENTER, "Canary build", u * 1.6, C_LAT);
-        } else {
-            let (upd_label, newer) = self.updates.label();
-            if button(ui, p, upd, "update-btn", &upd_label, newer, u) {
-                self.updates.press();
-            }
+        let (upd_label, newer) = self.updates.label();
+        if button(ui, p, upd, "update-btn", &upd_label, newer, u) {
+            #[cfg(not(feature = "canary"))]
+            self.updates.press();
+            #[cfg(feature = "canary")]
+            self.updates.press(match (self.studio.recording(), self.studio.benchmarking()) {
+                (Some(_), _) => Some("Stop recording first"),
+                (_, Some(_)) => Some("Stop benchmark first"),
+                _ => None,
+            });
         }
         let lay = Rect::from_min_max(pos2(upd.left() - u - u * 9.0, upd.top()), pos2(upd.left() - u, upd.bottom()));
         if button(ui, p, lay, "layout-btn", "Layout", false, u) {

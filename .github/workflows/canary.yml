@@ -1,5 +1,5 @@
-# Test builds of Canary for the PC and the phone. They're kept as downloads on the run's page;
-# nothing is released.
+# Test builds of Canary for the PC and the phone. Each is published as the pre-release
+# canary-<number>, which Canary's own "Check for updates" button looks for.
 name: Canary
 on:
   push:
@@ -18,6 +18,8 @@ jobs:
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
       - run: .\installer\build.ps1 -Canary
+        env:
+          GSM_BUILD: ${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: GameStatMonitor-Canary-Setup
@@ -40,3 +42,21 @@ jobs:
           name: GameStatMonitor-Canary-Android
           path: GameStatMonitor-Canary.apk
           if-no-files-found: error
+  publish:
+    needs: [windows, android]
+    if: github.ref == 'refs/heads/game-stat-monitor-canary'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      # Fixed names, so the links and the updater don't depend on the version.
+      - run: |
+          mv GameStatMonitor-Canary-Setup-*.exe GameStatMonitor-Canary-Setup.exe
+          gh release create "canary-$GITHUB_RUN_NUMBER" GameStatMonitor-Canary-Setup.exe GameStatMonitor-Canary.apk \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "Canary build $GITHUB_RUN_NUMBER" \
+            --notes "Test build of $GITHUB_SHA. It can break; the stable version is at https://github.com/sravannotshravan/GameStatMonitor/releases/latest"
+        env:
+          GH_TOKEN: ${{ github.token }}

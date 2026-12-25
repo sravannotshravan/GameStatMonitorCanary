@@ -75,6 +75,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Filename: "{app}\{#AppExe}"; Parameters: "--setup"; Check: FirstInstall; Flags: nowait skipifsilent
 ; Update: start the watcher and the phone sender again if the user has them on.
 Filename: "{app}\{#AppExe}"; Parameters: "--resume"; Check: not FirstInstall; Flags: nowait
+; The app's own updater asks for this.
+Filename: "{app}\{#AppExe}"; Check: Reopen; Flags: nowait
 Filename: "{app}\{#AppExe}"; Description: "Open {#AppName}"; Check: not FirstInstall; Flags: nowait postinstall skipifsilent unchecked
 
 [Code]
@@ -111,6 +113,11 @@ var
 function FirstInstall: Boolean;
 begin
   Result := Fresh;
+end;
+
+function Reopen: Boolean;
+begin
+  Result := ExpandConstant('{param:REOPEN|0}') = '1';
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;

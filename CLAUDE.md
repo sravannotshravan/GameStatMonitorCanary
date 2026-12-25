@@ -40,6 +40,7 @@ Handy while developing:
 | `src/settings.rs`, `src/hotkeys.rs` | Settings file and shortcuts |
 | `src/update.rs` | The "Check for updates" button |
 | `src/phone.rs`, `src/ui/phone.rs` | Experimental: sending stats to a phone; the message format is described at the top |
+| `src/builds.rs` | Canary's updater. Pushing to `game-stat-monitor-canary` builds and publishes the next numbered build |
 | `src/channel.rs` | The Canary build's own names and logo, so it can run beside the normal app |
 | `android/` | Experimental: the Android app that shows them |
 | `src/win.rs` | Windows API helpers |
@@ -50,7 +51,7 @@ To add an overlay stat: add it to `OvItem` in `settings.rs`, draw it in `overlay
 
 - **Never touch the game.** No injection, hooks, or reading or writing game memory. Open game processes with `PROCESS_QUERY_LIMITED_INFORMATION` only.
 - **Never work around anti-cheat.** If it blocks a reading, say so in the interface. Overlays stay off by default in games with kernel anti-cheat.
-- **Stay offline.** The only internet request is the update check in `src/update.rs`, made only when someone presses **Check for updates**. No telemetry, no automatic checks, and the watcher never goes online.
+- **Stay offline.** The only internet requests are for updates, made only when someone presses **Check for updates**: `src/update.rs` asks for the latest version, and in Canary `src/builds.rs` can also download and install a build. No telemetry, no automatic checks, and the watcher never goes online.
 - **Phone sending stays local and optional.** `src/phone.rs` is off by default, answers only paired phones on the same private network, and only sends stats and the game's name and icon. Its own background process (`--phone`) does this and must stay idle until a phone connects. Never let a phone control the PC, and never add a cloud service. The watcher must not send.
 - **Keep the watcher tiny.** It checks every 2 seconds and takes no screenshots. If you change what it does, update `WATCHER_NOTE` in `ui/setup.rs` and the README, and measure it again.
 - **End PresentMon's trace.** A killed PresentMon leaves its trace session running, and that stops every other PresentMon on the PC from getting frames. `sources.rs` ends it by name.
